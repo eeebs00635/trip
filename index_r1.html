@@ -37,7 +37,7 @@
 <main>
   <header>
     <h1 id="title"></h1>
-    <a href="honeymoon_ez.html">← 여행 준비 페이지</a>
+    <a href="trip.html">← 여행 준비 페이지</a>
   </header>
   <div class="tabs" id="tabs"></div>
   <div id="map"></div>
@@ -64,15 +64,121 @@
 const TITLE = "은지♥광선 신혼 여행 동선";
 
 const DAYS = [
-  { label: "Day 1", date: "2/8", stops: [
-    { time: "13:00", name: "로마 참피노 공항",  lat: 41.80992980723304, lng: 12.598309203317072, mode: "aircraft",       note: "도착" },
-    { time: "15:00", name: "베네치아 궁전",  lat: 41.90398687729046, lng: 12.4808637119807, mode: "train",  note: "관광" },
-    { time: "18:00", name: "스페인 계단", lat: 41.90698920381026, lng: 12.477687976737899, mode: "subway", note: "관광" }
+  { label: "Day 1", date: "1/31", stops: [
+      { time: "18:55", name: "바르셀로나공항", lat: "41.29913795748899", lng: "2.0831619252371607", mode: "plane", note: "" }
+      { time: "20:00", name: "아바산츠 호텔", lat: "41.383060668051044", lng: "2.1405038215720267", mode: "train", note: "체크인 후 짐 보관" }
+      { time: "21:00", name: "Acero Burgers", lat: "41.38237642160545", lng: "2.1385082580944337", mode: "alk", note: "저녁" }
+      { time: "22:00", name: "아바산츠 호텔", lat: "41.383060668051044", lng: "2.1405038215720267", mode: "train", note: "휴식" }
   ]},
-  { label: "Day 2", date: "2/9", stops: [
-    { time: "09:00", name: "Rinascente 백화점",  lat: 41.91203534889087, lng: 12.500347278160897, mode: "",       note: "은비언니선물" },
-    { time: "10:30", name: "Gelateria La Romana dal 1947 젤라또",       lat: 41.908403477516146, lng: 12.49632328733737, mode: "subway", note: "" },
-  ]}
+  { label: "Day 2", date: "2/1", stops: [
+      { time: "10:00", name: "아바산츠 호텔", lat: "41.383060668051044", lng: "2.1405038215720267", mode: "", note: "체크아웃" }
+      { time: "12:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "bus", note: "체크인 후 짐 보관" }
+      { time: "13:00", name: "스페인 광장", lat: "37.378117451149976", lng: "-5.988505885280411", mode: "alk", note: "점심" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "bus", note: "휴식" }
+  ]},
+  { label: "Day 3", date: "2/2", stops: [
+      { time: "12:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "bus", note: "휴식" }
+  ]},
+  { label: "Day 4", date: "2/3", stops: [
+      { time: "12:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "", note: "체크아웃" }
+      { time: "15:00", name: "포르투 리버 소울 호텔", lat: "41.137936575265975", lng: "-8.609125104111325", mode: "train", note: "체크인 후 짐 보관" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "포르투 리버 소울 호텔", lat: "41.137936575265975", lng: "-8.609125104111325", mode: "train", note: "휴식" }
+  ]},
+  { label: "Day 5", date: "2/4", stops: [
+      { time: "12:00", name: "포르투 리버 소울 호텔", lat: "41.137936575265975", lng: "-8.609125104111325", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "포르투 리버 소울 호텔", lat: "41.137936575265975", lng: "-8.609125104111325", mode: "train", note: "휴식" }
+  ]},
+  { label: "Day 6", date: "2/5", stops: [
+      { time: "12:00", name: "포르투 리버 소울 호텔", lat: "41.137936575265975", lng: "-8.609125104111325", mode: "", note: "체크아웃" }
+      { time: "15:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "trian", note: "체크인 후 짐 보관" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "alk", note: "휴식" }
+  ]},
+  { label: "Day 7", date: "2/6", stops: [
+      { time: "12:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "alk", note: "휴식" }
+  ]},
+  { label: "Day 8", date: "2/7", stops: [
+      { time: "12:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "alk", note: "휴식" }
+  ]},
+  { label: "Day 9", date: "2/8", stops: [
+      { time: "12:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "alk", note: "휴식" }
+  ]},
+  { label: "Day 10", date: "2/9", stops: [
+      { time: "07:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "", note: "체크아웃" }
+      { time: "08:20", name: "바르셀로나공항", lat: "41.29913795748899", lng: "2.0831619252371607", mode: "plane", note: "팔마공항행, 부엘링항공, VY3914" }
+      { time: "09:10", name: "팔마공항", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "plane", note: "" }
+      { time: "09:10", name: "발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "bus", note: "체크인 후 짐 보관" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "bus", note: "휴식" }
+]},
+  { label: "Day 11", date: "2/10", stops: [
+      { time: "12:00", name: "발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "bus", note: "휴식" }
+]},
+  { label: "Day 12", date: "2/11", stops: [
+      { time: "12:00", name: "발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "", note: "체크아웃" }
+      { time: "14:35", name: "팔마공항", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "plane", note: "바르셀로나행, 부엘링항공, VY3933" }
+      { time: "15:25", name: "바르셀로나공항", lat: "41.29913795748899", lng: "2.0831619252371607", mode: "plane", note: "" }
+      { time: "17:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "BUS", note: "체크인 후 짐 보관" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "19:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "alk", note: "휴식" }
+]},
+  { label: "Day 13", date: "2/12", stops: [
+      { time: "07:00", name: "카탈로니아 바르셀로나 플라자", lat: "41.37596323782609", lng: "2.1489965910667292", mode: "", note: "체크아웃" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "", name: "", lat: "", lng: "", mode: "", note: "" }
+      { time: "20:40", name: "바르셀로나공항", lat: "41.29913795748899", lng: "2.0831619252371607", mode: "plane", note: "팔마공항행, 부엘링항공, VY3914" }
+  ]},
+  { label: "Day 14", date: "2/13", stops: [
+      { time: "17:00", name: "인천공항", lat: "	37.467660", lng: "	126.434150", mode: "plane", note: "도착" }
+]}
 ];
 /* ========================================== */
 

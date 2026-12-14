@@ -204,12 +204,12 @@ const FOODS = [
 /* ===================== 아래는 고치지 않아도 됩니다 ===================== */
 
 const MODES = {
-  walk:   { name: "도보",   color: "#2e9e5b", dash: "1 8" },
-  subway: { name: "지하철", color: "#2f6fd6" },
-  train:  { name: "기차", color: "#7b4bd1" },
-  bus:    { name: "버스",   color: "#e08a1e" },
-  taxi:   { name: "택시",   color: "#c9a400" },
-  plane:  { name: "비행기", color: "#d9534f", dash: "8 8" }
+  walk:   { name: "도보",   icon: "👣", color: "#2e9e5b", dash: "1 8" },
+  subway: { name: "지하철", icon: "🚇", color: "#2f6fd6" },
+  train:  { name: "기차",   icon: "🚆", color: "#7b4bd1" },
+  bus:    { name: "버스",   icon: "🚌", color: "#e08a1e" },
+  taxi:   { name: "택시",   icon: "🚕", color: "#c9a400" },
+  plane:  { name: "비행기", icon: "✈️", color: "#d9534f", dash: "8 8" }
 };
 const SEG_MS = 1500;   // 한 구간 이동에 걸리는 기본 시간(ms)
 const WALK_KMH = 4;    // 도보 시간 계산용 속도
@@ -258,7 +258,7 @@ function draw() {
       ).addTo(layer);
       markers.push(m); bounds.push([s.lat, s.lng]);
       listHtml += `<li data-k="${markers.length - 1}"><span class="n">${n}</span><div><span class="t">${esc(s.time)}</span> <b>${esc(s.name)}</b>` +
-        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].name + "로 이동" : ""} <span class="nt">${esc(s.note)}</span></small></div></li>`;
+        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].icon : ""} <span class="nt">${esc(s.note)}</span></small></div></li>`;
       if (i > 0) {
         const a = d.stops[i - 1], md = MODES[s.mode] || MODES.walk;
         const line = L.polyline([[a.lat, a.lng], [s.lat, s.lng]], {
@@ -367,3 +367,4 @@ draw();
 </script>
 </body>
 </html>
+ㅍ

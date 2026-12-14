@@ -180,7 +180,14 @@ const DAYS = [
       { time: "17:00", name: "인천공항", lat: "	37.467660", lng: "	126.434150", mode: "plane", note: "도착" }
 ]}
 ];
-/* ========================================== */
+/* 🍰 맛집·디저트: 이름과 지역만 적으면 구글 지도 검색으로 연결됩니다.
+   추가하려면 { name: ... } 줄을 복사해서 붙이세요. 이름이 빈 줄은 안 보입니다. */
+const FOODS = [
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" }
+].filter(f => f.name);
+/* ===================== 아래는 고치지 않아도 됩니다 ===================== */
 
 const MODES = {
   walk:   { name: "도보",   color: "#2e9e5b", dash: "1 8" },
@@ -314,6 +321,370 @@ document.querySelectorAll("#speeds button").forEach(b => {
 
 document.getElementById("legend").innerHTML = Object.values(MODES)
   .map(m => `<span><i style="background:${m.color}"></i>${m.name}</span>`).join("");
+
+// 🍰 맛집 목록 → 구글 지도 검색
+const foodBtn = document.getElementById("food-btn"), foodList = document.getElementById("food-list");
+if (FOODS.length) {
+  foodBtn.innerHTML = `🍰 맛집·디저트<small>${FOODS.length}곳</small>`;
+  foodList.innerHTML = FOODS.map(f => {
+    const q = encodeURIComponent(`${f.name} ${f.area}`.trim());
+    return `<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">` +
+      `<span><b>${esc(f.name)}</b> <small>${esc(f.area)} ${esc(f.note)}</small></span><span>구글 지도 ↗</span></a>`;
+  }).join("");
+  foodBtn.onclick = () => foodList.hidden = !foodList.hidden;
+} else foodBtn.hidden = true;
+
+// 카톡 공유: 휴대폰은 공유 창(카카오톡 선택), PC는 주소 복사
+document.getElementById("share").onclick = async () => {
+  const data = { title: TITLE, url: location.href };
+  try {
+    if (navigator.share) return await navigator.share(data);
+    await navigator.clipboard.writeText(location.href);
+    alert("주소를 복사했어요. 카카오톡 대화창에 붙여 넣으세요.");
+  } catch (e) {
+    if (e.name !== "AbortError") prompt("이 주소를 복사해서 보내세요.", location.href);
+  }
+};
+
+draw();
+</script>
+</body>
+</html>
+/* 🍰 맛집·디저트: 이름과 지역만 적으면 구글 지도 검색으로 연결됩니다.
+   추가하려면 { name: ... } 줄을 복사해서 붙이세요. 이름이 빈 줄은 안 보입니다. */
+const FOODS = [
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" }
+].filter(f => f.name);
+/* ===================== 아래는 고치지 않아도 됩니다 ===================== */
+
+const MODES = {
+  walk:   { name: "도보",   color: "#2e9e5b", dash: "1 8" },
+  subway: { name: "지하철", color: "#2f6fd6" },
+  train:  { name: "기차", color: "#7b4bd1" },
+  bus:    { name: "버스",   color: "#e08a1e" },
+  taxi:   { name: "택시",   color: "#c9a400" },
+  plane:  { name: "비행기", color: "#d9534f", dash: "8 8" }
+};
+const SEG_MS = 1500;   // 한 구간 이동에 걸리는 기본 시간(ms)
+const WALK_KMH = 4;    // 도보 시간 계산용 속도
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const valid = s => typeof s.lat === "number" && typeof s.lng === "number";
+DAYS.forEach(d => d.stops = d.stops.filter(valid));
+
+document.title = TITLE;
+document.getElementById("title").textContent = TITLE;
+
+const map = L.map("map");
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "&copy; OpenStreetMap"
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const mover = L.marker([0, 0], { icon: L.divIcon({ className: "mover", iconSize: [16, 16] }), zIndexOffset: 1000 });
+
+let view = -1, segs = [], markers = [], speed = 1;
+let anim = { seg: 0, t: 0, playing: false, last: 0 };
+
+// ponytail: 직선 거리 기준. 실제 도로 경로가 필요하면 길찾기 API 연동
+function km(a, b) {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function draw() {
+  stop();
+  layer.clearLayers(); segs = []; markers = [];
+  const days = view < 0 ? DAYS : [DAYS[view]];
+  const bounds = [];
+  let n = 0, walk = 0, listHtml = "";
+
+  days.forEach(d => {
+    listHtml += `<div class="day-h">${esc(d.label)} · ${esc(d.date)}</div><ol>`;
+    d.stops.forEach((s, i) => {
+      n++;
+      const m = L.marker([s.lat, s.lng], {
+        icon: L.divIcon({ className: "pin", html: n, iconSize: [24, 24] })
+      }).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.time)} ${esc(s.note)}`).addTo(layer);
+      markers.push(m); bounds.push([s.lat, s.lng]);
+      listHtml += `<li data-k="${markers.length - 1}"><span class="n">${n}</span><div>${esc(s.time)} <b>${esc(s.name)}</b>` +
+        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].name + "로 이동" : ""} ${esc(s.note)}</small></div></li>`;
+      if (i > 0) {
+        const a = d.stops[i - 1], md = MODES[s.mode] || MODES.walk;
+        const line = L.polyline([[a.lat, a.lng], [s.lat, s.lng]], {
+          color: md.color, weight: 5, opacity: .35, dashArray: md.dash
+        }).addTo(layer);
+        segs.push({ a, b: s, line, mk: markers.length - 1 });
+        if ((s.mode || "walk") === "walk") walk += km(a, s);
+      }
+    });
+    listHtml += "</ol>";
+  });
+
+  document.getElementById("list").innerHTML = listHtml;
+  document.querySelectorAll("li").forEach(li => li.onclick = () => {
+    const m = markers[li.dataset.k]; map.flyTo(m.getLatLng(), 15); m.openPopup();
+  });
+  document.getElementById("s-stops").textContent = n;
+  document.getElementById("s-dist").textContent = walk.toFixed(1) + "km";
+  const min = Math.round(walk / WALK_KMH * 60);
+  document.getElementById("s-time").textContent = min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분`;
+
+  if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
+  else map.setView([37.5665, 126.978], 5);
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.classList.toggle("on", i - 1 === view));
+}
+
+function highlight(k) {
+  document.querySelectorAll("li").forEach(li => li.classList.toggle("now", +li.dataset.k === k));
+}
+function stop() {
+  anim.playing = false;
+  document.getElementById("play").textContent = "▶ 재생";
+}
+function reset() {
+  stop(); anim.seg = 0; anim.t = 0;
+  segs.forEach(s => s.line.setStyle({ opacity: .35 }));
+  mover.remove(); highlight(-1);
+}
+function frame(ts) {
+  if (!anim.playing) return;
+  anim.t += (ts - anim.last) * speed / SEG_MS; anim.last = ts;
+  while (anim.t >= 1 && anim.seg < segs.length) {
+    const done = segs[anim.seg];
+    done.line.setStyle({ opacity: 1 });
+    markers[done.mk].openPopup(); highlight(done.mk);
+    anim.t -= 1; anim.seg++;
+  }
+  if (anim.seg >= segs.length) { stop(); anim.seg = 0; anim.t = 0; return; }
+  const s = segs[anim.seg], t = anim.t;
+  mover.setLatLng([s.a.lat + (s.b.lat - s.a.lat) * t, s.a.lng + (s.b.lng - s.a.lng) * t]);
+  requestAnimationFrame(frame);
+}
+
+document.getElementById("play").onclick = () => {
+  if (anim.playing) return stop();
+  if (!segs.length) return;
+  if (anim.seg === 0 && anim.t === 0) reset();
+  mover.addTo(map);
+  anim.playing = true; anim.last = performance.now();
+  document.getElementById("play").textContent = "⏸ 일시정지";
+  requestAnimationFrame(frame);
+};
+document.getElementById("reset").onclick = reset;
+
+document.getElementById("tabs").innerHTML =
+  `<button>전체</button>` + DAYS.map(d => `<button>${esc(d.label)}</button>`).join("");
+document.querySelectorAll("#tabs button").forEach((b, i) => b.onclick = () => { view = i - 1; reset(); draw(); });
+
+document.getElementById("speeds").innerHTML = [0.5, 1, 2, 4].map(v => `<button data-v="${v}">${v}×</button>`).join(" ");
+document.querySelectorAll("#speeds button").forEach(b => {
+  b.classList.toggle("on", +b.dataset.v === speed);
+  b.onclick = () => {
+    speed = +b.dataset.v;
+    document.querySelectorAll("#speeds button").forEach(x => x.classList.toggle("on", x === b));
+  };
+});
+
+document.getElementById("legend").innerHTML = Object.values(MODES)
+  .map(m => `<span><i style="background:${m.color}"></i>${m.name}</span>`).join("");
+
+// 🍰 맛집 목록 → 구글 지도 검색
+const foodBtn = document.getElementById("food-btn"), foodList = document.getElementById("food-list");
+if (FOODS.length) {
+  foodBtn.innerHTML = `🍰 맛집·디저트<small>${FOODS.length}곳</small>`;
+  foodList.innerHTML = FOODS.map(f => {
+    const q = encodeURIComponent(`${f.name} ${f.area}`.trim());
+    return `<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">` +
+      `<span><b>${esc(f.name)}</b> <small>${esc(f.area)} ${esc(f.note)}</small></span><span>구글 지도 ↗</span></a>`;
+  }).join("");
+  foodBtn.onclick = () => foodList.hidden = !foodList.hidden;
+} else foodBtn.hidden = true;
+
+// 카톡 공유: 휴대폰은 공유 창(카카오톡 선택), PC는 주소 복사
+document.getElementById("share").onclick = async () => {
+  const data = { title: TITLE, url: location.href };
+  try {
+    if (navigator.share) return await navigator.share(data);
+    await navigator.clipboard.writeText(location.href);
+    alert("주소를 복사했어요. 카카오톡 대화창에 붙여 넣으세요.");
+  } catch (e) {
+    if (e.name !== "AbortError") prompt("이 주소를 복사해서 보내세요.", location.href);
+  }
+};
+
+draw();
+</script>
+</body>
+</html>
+/* 🍰 맛집·디저트: 이름과 지역만 적으면 구글 지도 검색으로 연결됩니다.
+   추가하려면 { name: ... } 줄을 복사해서 붙이세요. 이름이 빈 줄은 안 보입니다. */
+const FOODS = [
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" }
+].filter(f => f.name);
+/* ===================== 아래는 고치지 않아도 됩니다 ===================== */
+
+const MODES = {
+  walk:   { name: "도보",   color: "#2e9e5b", dash: "1 8" },
+  subway: { name: "지하철", color: "#2f6fd6" },
+  train:  { name: "기차", color: "#7b4bd1" },
+  bus:    { name: "버스",   color: "#e08a1e" },
+  taxi:   { name: "택시",   color: "#c9a400" },
+  plane:  { name: "비행기", color: "#d9534f", dash: "8 8" }
+};
+const SEG_MS = 1500;   // 한 구간 이동에 걸리는 기본 시간(ms)
+const WALK_KMH = 4;    // 도보 시간 계산용 속도
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const valid = s => typeof s.lat === "number" && typeof s.lng === "number";
+DAYS.forEach(d => d.stops = d.stops.filter(valid));
+
+document.title = TITLE;
+document.getElementById("title").textContent = TITLE;
+
+const map = L.map("map");
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "&copy; OpenStreetMap"
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const mover = L.marker([0, 0], { icon: L.divIcon({ className: "mover", iconSize: [16, 16] }), zIndexOffset: 1000 });
+
+let view = -1, segs = [], markers = [], speed = 1;
+let anim = { seg: 0, t: 0, playing: false, last: 0 };
+
+// ponytail: 직선 거리 기준. 실제 도로 경로가 필요하면 길찾기 API 연동
+function km(a, b) {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function draw() {
+  stop();
+  layer.clearLayers(); segs = []; markers = [];
+  const days = view < 0 ? DAYS : [DAYS[view]];
+  const bounds = [];
+  let n = 0, walk = 0, listHtml = "";
+
+  days.forEach(d => {
+    listHtml += `<div class="day-h">${esc(d.label)} · ${esc(d.date)}</div><ol>`;
+    d.stops.forEach((s, i) => {
+      n++;
+      const m = L.marker([s.lat, s.lng], {
+        icon: L.divIcon({ className: "pin", html: n, iconSize: [24, 24] })
+      }).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.time)} ${esc(s.note)}`).addTo(layer);
+      markers.push(m); bounds.push([s.lat, s.lng]);
+      listHtml += `<li data-k="${markers.length - 1}"><span class="n">${n}</span><div>${esc(s.time)} <b>${esc(s.name)}</b>` +
+        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].name + "로 이동" : ""} ${esc(s.note)}</small></div></li>`;
+      if (i > 0) {
+        const a = d.stops[i - 1], md = MODES[s.mode] || MODES.walk;
+        const line = L.polyline([[a.lat, a.lng], [s.lat, s.lng]], {
+          color: md.color, weight: 5, opacity: .35, dashArray: md.dash
+        }).addTo(layer);
+        segs.push({ a, b: s, line, mk: markers.length - 1 });
+        if ((s.mode || "walk") === "walk") walk += km(a, s);
+      }
+    });
+    listHtml += "</ol>";
+  });
+
+  document.getElementById("list").innerHTML = listHtml;
+  document.querySelectorAll("li").forEach(li => li.onclick = () => {
+    const m = markers[li.dataset.k]; map.flyTo(m.getLatLng(), 15); m.openPopup();
+  });
+  document.getElementById("s-stops").textContent = n;
+  document.getElementById("s-dist").textContent = walk.toFixed(1) + "km";
+  const min = Math.round(walk / WALK_KMH * 60);
+  document.getElementById("s-time").textContent = min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분`;
+
+  if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
+  else map.setView([37.5665, 126.978], 5);
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.classList.toggle("on", i - 1 === view));
+}
+
+function highlight(k) {
+  document.querySelectorAll("li").forEach(li => li.classList.toggle("now", +li.dataset.k === k));
+}
+function stop() {
+  anim.playing = false;
+  document.getElementById("play").textContent = "▶ 재생";
+}
+function reset() {
+  stop(); anim.seg = 0; anim.t = 0;
+  segs.forEach(s => s.line.setStyle({ opacity: .35 }));
+  mover.remove(); highlight(-1);
+}
+function frame(ts) {
+  if (!anim.playing) return;
+  anim.t += (ts - anim.last) * speed / SEG_MS; anim.last = ts;
+  while (anim.t >= 1 && anim.seg < segs.length) {
+    const done = segs[anim.seg];
+    done.line.setStyle({ opacity: 1 });
+    markers[done.mk].openPopup(); highlight(done.mk);
+    anim.t -= 1; anim.seg++;
+  }
+  if (anim.seg >= segs.length) { stop(); anim.seg = 0; anim.t = 0; return; }
+  const s = segs[anim.seg], t = anim.t;
+  mover.setLatLng([s.a.lat + (s.b.lat - s.a.lat) * t, s.a.lng + (s.b.lng - s.a.lng) * t]);
+  requestAnimationFrame(frame);
+}
+
+document.getElementById("play").onclick = () => {
+  if (anim.playing) return stop();
+  if (!segs.length) return;
+  if (anim.seg === 0 && anim.t === 0) reset();
+  mover.addTo(map);
+  anim.playing = true; anim.last = performance.now();
+  document.getElementById("play").textContent = "⏸ 일시정지";
+  requestAnimationFrame(frame);
+};
+document.getElementById("reset").onclick = reset;
+
+document.getElementById("tabs").innerHTML =
+  `<button>전체</button>` + DAYS.map(d => `<button>${esc(d.label)}</button>`).join("");
+document.querySelectorAll("#tabs button").forEach((b, i) => b.onclick = () => { view = i - 1; reset(); draw(); });
+
+document.getElementById("speeds").innerHTML = [0.5, 1, 2, 4].map(v => `<button data-v="${v}">${v}×</button>`).join(" ");
+document.querySelectorAll("#speeds button").forEach(b => {
+  b.classList.toggle("on", +b.dataset.v === speed);
+  b.onclick = () => {
+    speed = +b.dataset.v;
+    document.querySelectorAll("#speeds button").forEach(x => x.classList.toggle("on", x === b));
+  };
+});
+
+document.getElementById("legend").innerHTML = Object.values(MODES)
+  .map(m => `<span><i style="background:${m.color}"></i>${m.name}</span>`).join("");
+
+// 🍰 맛집 목록 → 구글 지도 검색
+const foodBtn = document.getElementById("food-btn"), foodList = document.getElementById("food-list");
+if (FOODS.length) {
+  foodBtn.innerHTML = `🍰 맛집·디저트<small>${FOODS.length}곳</small>`;
+  foodList.innerHTML = FOODS.map(f => {
+    const q = encodeURIComponent(`${f.name} ${f.area}`.trim());
+    return `<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">` +
+      `<span><b>${esc(f.name)}</b> <small>${esc(f.area)} ${esc(f.note)}</small></span><span>구글 지도 ↗</span></a>`;
+  }).join("");
+  foodBtn.onclick = () => foodList.hidden = !foodList.hidden;
+} else foodBtn.hidden = true;
+
+// 카톡 공유: 휴대폰은 공유 창(카카오톡 선택), PC는 주소 복사
+document.getElementById("share").onclick = async () => {
+  const data = { title: TITLE, url: location.href };
+  try {
+    if (navigator.share) return await navigator.share(data);
+    await navigator.clipboard.writeText(location.href);
+    alert("주소를 복사했어요. 카카오톡 대화창에 붙여 넣으세요.");
+  } catch (e) {
+    if (e.name !== "AbortError") prompt("이 주소를 복사해서 보내세요.", location.href);
+  }
+};
 
 draw();
 </script>

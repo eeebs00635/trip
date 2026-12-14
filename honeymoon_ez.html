@@ -24,9 +24,10 @@
   .flight { padding:10px 0; border-bottom:1px solid var(--line); }
   .flight:last-of-type { border-bottom:0; }
   .tag { font-size:.8rem; color:var(--sub); }
-  .route { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:1.1rem; }
+  .route { display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; font-weight:700; font-size:1.1rem; }
   .route span:nth-child(2) { color:var(--sub); font-weight:400; }
-  .route div { text-align:center; } .route div small { display:block; font-weight:400; font-size:.8rem; color:var(--sub); }
+  .route div:first-child { text-align:left; } .route div:last-child { text-align:right; }
+  .route div small { display:block; font-weight:400; font-size:.8rem; color:var(--sub); }
   dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:0; }
   dt { color:var(--sub); } dd { margin:0; }
   .note { margin-top:12px; padding:10px; background:var(--bg); border-radius:8px; font-size:.9rem; }

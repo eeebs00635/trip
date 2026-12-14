@@ -61,7 +61,7 @@ const TRIP = {
     { label: "가는 편", date: "1/31(일)", airline: "대한항공", flightNo: "KE915",
       from: "인천(ICN).터미널2", fromTime: "12:00", to: "바르셀로나(BCN).터미널1", toTime: "18:55" },
     { label: "가는 편2", date: "2/9(화)", airline: "", flightNo: "VY3914",
-      from: "바르셀로나(BCN)", fromTime: "08:20", to: "팔마(PMI)", toTime: "09:10" }
+      from: "바르셀로나(BCN)", fromTime: "08:20", to: "팔마(PMI)", toTime: "09:10" },
     { label: "오는 편2", date: "2/11(목)", airline: "대한항공", flightNo: "VY3933",
       from: "팔마(PMI)", fromTime: "14:35", to: "바르셀로나(BCN)", toTime: "15:25" },
     { label: "오는 편", date: "2/12(금)", airline: "대한항공", flightNo: "KE916",
@@ -69,7 +69,7 @@ const TRIP = {
   ],
   flightPrice: "", 
 
-  hotel: {
+  hotels: [
     { period: "1/31~2/1", name: "아바산츠", room: "디럭스 킹", breakfast: "포함",
       checkIn: "15:00", checkOut: "11:00", address: "Carrer Numància, 32, Sants-Montjuïc, 08029 Barcelona, 스페인", note: "" },
     { period: "2/1~2/3", name: "세비야 페르난도 호텔", room: "디럭스 킹", breakfast: "포함",
@@ -102,7 +102,6 @@ function dday() {
 }
 const nights = Math.round((new Date(TRIP.end) - new Date(TRIP.start)) / 864e5);
 const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
-const h = TRIP.hotel;
 
 document.title = TRIP.title;
 document.getElementById("app").innerHTML = `

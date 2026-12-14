@@ -42,9 +42,9 @@
    ============================================================ */
 const TRIP = {
   title: "은지♥광선 신혼 여행 준비",
-  start: "2027-02-08",          // 출발일 (D-day 계산에 사용)
+  start: "2027-02-08",          // 출발일
   end:   "2027-02-15",          // 귀국일
-  mapUrl: "index_r1.html",                   // 지도 페이지 주소 (없으면 "" → 버튼 숨김)
+  mapUrl: "index_r1.html",
 
   checklist: [
     "은비 선물 사기",
@@ -58,24 +58,34 @@ const TRIP = {
   ],
 
   flights: [
-    { label: "가는 편", date: "1/1", airline: "", flightNo: "",
-      from: "인천", fromTime: "00:00", to: "", toTime: "00:00" },
-    { label: "오는 편", date: "1/4", airline: "", flightNo: "",
-      from: "", fromTime: "00:00", to: "인천", toTime: "00:00" }
+    { label: "가는 편", date: "1/31(일)", airline: "대한항공", flightNo: "KE915",
+      from: "인천(ICN).터미널2", fromTime: "12:00", to: "바르셀로나(BCN).터미널1", toTime: "18:55" },
+    { label: "가는 편2", date: "2/9(화)", airline: "", flightNo: "VY3914",
+      from: "바르셀로나(BCN)", fromTime: "08:20", to: "팔마(PMI)", toTime: "09:10" }
+    { label: "오는 편2", date: "2/11(목)", airline: "대한항공", flightNo: "VY3933",
+      from: "팔마(PMI)", fromTime: "14:35", to: "바르셀로나(BCN)", toTime: "15:25" },
+    { label: "오는 편", date: "2/12(금)", airline: "대한항공", flightNo: "KE916",
+      from: "바르셀로나(BCN).터미널1", fromTime: "20:40", to: "인천(ICN).터미널2", toTime: "17:00+1일" }
   ],
-  flightPrice: "",              // 예: "왕복 1인 350,000원"
+  flightPrice: "", 
 
   hotel: {
-    name: "허니문 호텔",
-    room: "킹 베드룸",                   // 예: "트윈룸 · 금연"
-    breakfast: "포함",              // 예: "불포함"
-    checkIn: "15:00",
-    checkOut: "11:00",
-    address: "",
-    note: ""                    // 메모 (예약번호, 결제 정보 등)
-  }
+    { period: "1/31~2/1", name: "아바산츠", room: "디럭스 킹", breakfast: "포함",
+      checkIn: "15:00", checkOut: "11:00", address: "Carrer Numància, 32, Sants-Montjuïc, 08029 Barcelona, 스페인", note: "" },
+    { period: "2/1~2/3", name: "페르난도", room: "디럭스 킹", breakfast: "포함",
+      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
+    { period: "2/3~2/5", name: "포르투 리버 소울", room: "디럭스 킹", breakfast: "포함",
+      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
+    { period: "2/5~2/9", name: "카탈로니아", room: "디럭스 킹", breakfast: "포함",
+      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
+    { period: "2/9~2/11", name: "발데모사", room: "디럭스 킹", breakfast: "포함",
+      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
+    { period: "2/11~2/12", name: "카탈로니아", room: "디럭스 킹", breakfast: "포함",
+      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
+  ].filter(h => h.name)          // 호텔 이름이 빈 칸은 화면에 안 보임
 };
-/* ===================== 아래는 고치지 않아도 됩니다 ===================== */
+
+/* ========================================== */
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const KEY = "trip-check-" + TRIP.title;
@@ -124,12 +134,15 @@ document.getElementById("app").innerHTML = `
 
   <section>
     <h2>🏨 숙박</h2>
+    ${TRIP.hotels.map((h, i) => `<div ${i ? 'style="border-top:1px solid #e6e2d9;margin-top:12px;padding-top:12px"' : ""}>
     <dl>
-      ${row("호텔", h.name)}${row("객실", h.room)}${row("조식", h.breakfast)}
+      ${row("기간", h.period)}${row("호텔", h.name)}${row("객실", h.room)}${row("조식", h.breakfast)}
       ${row("체크인", h.checkIn)}${row("체크아웃", h.checkOut)}${row("주소", h.address)}
     </dl>
     ${h.note ? `<div class="note">📝 ${esc(h.note)}</div>` : ""}
+    </div>`).join("")}
   </section>
+
 
   <p class="hint">체크 표시는 지금 쓰는 기기에만 저장됩니다.</p>
 `;

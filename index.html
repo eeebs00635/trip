@@ -69,15 +69,14 @@
 const TITLE = "○○ 여행 동선";
 
 const DAYS = [
-  { label: "Day 1", date: "1/1", stops: [
-    { time: "13:00", name: "하네다 공항",  lat: 35.5440, lng: 139.7690, mode: "",       note: "도착" },
-    { time: "15:00", name: "신주쿠 호텔",  lat: 35.6896, lng: 139.7006, mode: "train",  note: "체크인" },
-    { time: "18:00", name: "시부야 스크램블", lat: 35.6595, lng: 139.7005, mode: "subway", note: "저녁" }
+  { label: "Day 1", date: "2/8", stops: [
+    { time: "13:00", name: "로마 참피노 공항",  lat: 41.80992980723304, lng: 12.598309203317072, mode: "aircraft",       note: "도착" },
+    { time: "15:00", name: "베네치아 궁전",  lat: 41.90398687729046, lng: 12.4808637119807, mode: "train",  note: "관광" },
+    { time: "18:00", name: "스페인 계단", lat: 41.90698920381026, lng: 12.477687976737899, mode: "subway", note: "관광" }
   ]},
-  { label: "Day 2", date: "1/2", stops: [
-    { time: "09:00", name: "신주쿠 호텔",  lat: 35.6896, lng: 139.7006, mode: "",       note: "" },
-    { time: "10:30", name: "센소지",       lat: 35.7148, lng: 139.7967, mode: "subway", note: "" },
-    { time: "14:00", name: "도쿄역",       lat: 35.6812, lng: 139.7671, mode: "taxi",   note: "" }
+  { label: "Day 2", date: "2/9", stops: [
+    { time: "09:00", name: "Rinascente 백화점",  lat: 41.91203534889087, lng: 12.500347278160897, mode: "",       note: "은비언니선물" },
+    { time: "10:30", name: "Gelateria La Romana dal 1947 젤라또",       lat: 41.908403477516146, lng: 12.49632328733737, mode: "subway", note: "" },
   ]}
 ];
 /* ===================== 아래는 고치지 않아도 됩니다 ===================== */
@@ -85,7 +84,7 @@ const DAYS = [
 const MODES = {
   walk:   { name: "도보",   color: "#2e9e5b", dash: "1 8" },
   subway: { name: "지하철", color: "#2f6fd6" },
-  train:  { name: "JR·기차", color: "#7b4bd1" },
+  train:  { name: "기차", color: "#7b4bd1" },
   bus:    { name: "버스",   color: "#e08a1e" },
   taxi:   { name: "택시",   color: "#c9a400" },
   plane:  { name: "비행기", color: "#d9534f", dash: "8 8" }

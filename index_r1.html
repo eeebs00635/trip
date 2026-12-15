@@ -19,6 +19,23 @@
   button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
   #play { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; }
   #share { background:#fee500; border-color:#fee500; color:#191919; font-weight:700; }
+  /* ✏️ 편집 화면 */
+  #edit { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:700; }
+  .ed input, .ed select { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .ed-day { margin-bottom:18px; }
+  .ed-dayhead { display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin:16px 0 8px; }
+  .ed-stop { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; display:grid; gap:6px; }
+  .ed-row { display:grid; grid-template-columns:90px 1fr; gap:6px; }
+  .ed-btns { display:flex; gap:6px; justify-content:flex-end; }
+  .ed-add { width:100%; border-style:dashed; }
+  .ed-coord { display:grid; grid-template-columns:1fr auto auto; gap:6px; }
+  .ed-coord button { white-space:nowrap; }
+  .ed-results button { display:block; width:100%; text-align:left; border-radius:8px; margin-top:4px; font-size:.85rem; }
+  .ed-results small { color:var(--sub); }
+  .bad { border-color:#d62828 !important; background:#fff5f5 !important; }
+  #edbar { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px; background:var(--bg); border-top:1px solid var(--line); z-index:1000; }
+  #edbar .save { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:700; }
+  #edmsg { width:100%; text-align:center; font-size:.85rem; color:var(--sub); }
   #food-btn { display:block; width:100%; margin:10px 0; padding:12px; border-radius:12px; background:#c2410c; color:#fff; border:0; font-weight:700; }
   #food-btn small { display:block; font-weight:400; }
   #food-list { margin-bottom:10px; }
@@ -56,6 +73,7 @@
     <button id="play">▶ 재생</button>
     <button id="reset">↺ 처음부터</button>
     <button id="share">카톡으로 공유</button>
+    <button id="edit">✏️ 일정 편집</button>
     <span id="speeds"></span>
   </div>
   <div class="stats">
@@ -65,6 +83,12 @@
   </div>
   <div class="legend" id="legend"></div>
   <div id="list"></div>
+  <div id="edbar" hidden>
+    <button class="save" id="ed-save">💾 GitHub에 저장</button>
+    <button id="ed-done">✔ 편집 끝내기</button>
+    <button id="ed-token">🔑 토큰 지우기</button>
+    <div id="edmsg">고친 뒤 꼭 [GitHub에 저장]을 눌러 주세요.</div>
+  </div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -76,31 +100,31 @@
    ============================================================ */
 const TITLE = "은지♥광선 신혼 여행 동선";
 
-const DAYS = [
+const DAYS = /*DATA-START*/[
   { label: "Day 1", date: "1/31", stops: [
       { time: "18:55", name: "바르셀로나공항", lat: "41.29913795748899", lng: "2.0831619252371607", mode: "plane", note: "" },
-      { time: "20:00", name: "아바산츠 호텔", lat: "41.383060668051044", lng: "2.1405038215720267", mode: "train", note: "<아바산츠가는법>1.터미널1에서 터미널2로 무료셔틀타고 이동(15-20분)->기차타고 산츠역:젤 저렴 2. 우버택시 /소요시간은 비슷" },
+      { time: "20:00", name: "아바산츠 호텔", lat: "41.383060668051044", lng: "2.1405038215720267", mode: "train", note: "<아바산츠가는법>터미널1에서 터미널2로 무료셔틀타고 이동(15-20분) -> 1.기차타고 산츠역:젤 저렴2. 우버택시 /소요시간은 비슷" },
   ]},
   { label: "Day 2", date: "2/1", stops: [
       { time: "08:00", name: "아바산츠 호텔", lat: "41.383060668051044", lng: "2.1405038215720267", mode: "", note: "체크아웃" },
       { time: "08:24", name: "산츠역", lat: "41.37913417342207", lng: "2.1398360713051936", mode: "walk", note: "" },
       { time: "15:04", name: "세비야산타후스타역", lat: "37.39256377609063", lng: "-5.974315432660071", mode: "train", note: "역에서 시내가는법(https://m.blog.naver.com/clsrntns/224414965958)" },
       { time: "16:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "bus", note: "" },
-      { time: "", name: "세비야 대성당", lat: "37.385952543325395", lng: "-5.992656194035022", mode: "walk", note: "주변 산책" },
+      { time: "", name: "세비야 대성당", lat: "37.385952543325395", lng: "-5.992656194035022", mode: "", note: "주변 산책" },
       { time: "", name: "스페인 광장", lat: "37.378117451149976", lng: "-5.988505885280411", mode: "walk", note: "일몰 30분 전 방문하기(선셋&분수/큰 길로 다니기)" },
-      { time: "19:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "walk", note: "휴식" }
+      { time: "19:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "bus", note: "휴식" }
   ]},
   { label: "Day 3", date: "2/2", stops: [
       { time: "12:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "", note: "" },
       { time: "", name: "스페인 광장", lat: "37.378117451149976", lng: "-5.988505885280411", mode: "walk", note: "" },
       { time: "", name: "세비야 대성당", lat: "37.385952543325395", lng: "-5.992656194035022", mode: "walk", note: "" },
       { time: "", name: "세비야 알카사르", lat: "37.38328204866596", lng: "-5.989968213081313", mode: "walk", note: "2시간 정도 관광" },
-      { time: "", name: "메트로폴 파라솔 전망대", lat: "37.39312500031934", lng: "-5.991358486362626", mode: "walk", note: "" },
-      { time: "19:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "walk", note: "휴식" }
+      { time: "", name: "메트로폴 파라솔 전망대", lat: "37.39312500031934", lng: "-5.991358486362626", mode: "", note: "" },
+      { time: "19:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "bus", note: "휴식" }
   ]},
   { label: "Day 4", date: "2/3", stops: [
       { time: "12:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "", note: "체크아웃" },
-      { time: "", name: "세비야 공항", lat: "37.42036350124651", lng: "-5.89059015725845", mode: "walk", note: "" },
+      { time: "", name: "세비야 공항", lat: "37.42036350124651", lng: "-5.89059015725845", mode: "", note: "" },
       { time: "", name: "프란시스쿠 드 사 카르네이루 공항", lat: "41.24873016112107", lng: "-8.677026729518388", mode: "", note: "" },
       { time: "19:00", name: "포르투 리버 소울 호텔", lat: "41.137936575265975", lng: "-8.609125104111325", mode: "train", note: "" }
   ]},
@@ -185,7 +209,7 @@ const DAYS = [
   { label: "Day 14", date: "2/13", stops: [
       { time: "17:00", name: "인천공항", lat: "	37.467660", lng: "	126.434150", mode: "plane", note: "도착" }
 ]}
-];
+]/*DATA-END*/;
 
 /* 🍰 맛집·디저트: 이름과 지역만 적으면 구글 지도 검색으로 연결됩니다.
    추가하려면 { name: ... } 줄을 복사해서 붙이세요. 이름이 빈 줄은 안 보입니다. */
@@ -212,6 +236,8 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 // 좌표를 "41.38"처럼 따옴표로 적어도 숫자로 바꿔서 사용
 const valid = s => String(s.lat).trim() !== "" && String(s.lng).trim() !== "" && !isNaN(s.lat) && !isNaN(s.lng);
 DAYS.forEach(d => d.stops = d.stops.filter(valid).map(s => ({ ...s, lat: +s.lat, lng: +s.lng })));
+const okStop = s => typeof s.lat === "number" && typeof s.lng === "number" && isFinite(s.lat) && isFinite(s.lng);
+let editing = false;
 
 document.title = TITLE;
 document.getElementById("title").textContent = TITLE;
@@ -234,7 +260,7 @@ function km(a, b) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
-function draw() {
+function draw(mapOnly) {
   stop();
   layer.clearLayers(); segs = []; markers = [];
   const days = view < 0 ? DAYS : [DAYS[view]];
@@ -243,7 +269,8 @@ function draw() {
 
   days.forEach(d => {
     listHtml += `<div class="day-h">${esc(d.label)} · ${esc(d.date)}</div><ol>`;
-    d.stops.forEach((s, i) => {
+    const stops = d.stops.filter(okStop);
+    stops.forEach((s, i) => {
       n++;
       const m = L.marker([s.lat, s.lng], {
         icon: L.divIcon({ className: "pin", html: n, iconSize: [24, 24] })
@@ -254,7 +281,7 @@ function draw() {
       listHtml += `<li data-k="${markers.length - 1}"><span class="n">${n}</span><div><span class="t">${esc(s.time)}</span> <b>${esc(s.name)}</b>` +
         `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].icon : ""} <span class="nt">${esc(s.note)}</span></small></div></li>`;
       if (i > 0) {
-        const a = d.stops[i - 1], md = MODES[s.mode] || MODES.walk;
+        const a = stops[i - 1], md = MODES[s.mode] || MODES.walk;
         const line = L.polyline([[a.lat, a.lng], [s.lat, s.lng]], {
           color: md.color, weight: 5, opacity: .35, dashArray: md.dash
         }).addTo(layer);
@@ -265,10 +292,15 @@ function draw() {
     listHtml += "</ol>";
   });
 
-  document.getElementById("list").innerHTML = listHtml;
-  document.querySelectorAll("li").forEach(li => li.onclick = () => {
-    const m = markers[li.dataset.k]; map.flyTo(m.getLatLng(), 15); m.openPopup();
-  });
+  if (!mapOnly) {
+    if (editing) renderEditor();
+    else {
+      document.getElementById("list").innerHTML = listHtml;
+      document.querySelectorAll("li").forEach(li => li.onclick = () => {
+        const m = markers[li.dataset.k]; map.flyTo(m.getLatLng(), 15); m.openPopup();
+      });
+    }
+  }
   document.getElementById("s-stops").textContent = n;
   document.getElementById("s-dist").textContent = walk.toFixed(1) + "km";
   const min = Math.round(walk / WALK_KMH * 60);
@@ -317,9 +349,6 @@ document.getElementById("play").onclick = () => {
 };
 document.getElementById("reset").onclick = reset;
 
-document.getElementById("tabs").innerHTML =
-  `<button>전체</button>` + DAYS.map(d => `<button>${esc(d.label)}</button>`).join("");
-document.querySelectorAll("#tabs button").forEach((b, i) => b.onclick = () => { view = i - 1; reset(); draw(); });
 
 document.getElementById("speeds").innerHTML = [0.5, 1, 2, 4].map(v => `<button data-v="${v}">${v}×</button>`).join(" ");
 document.querySelectorAll("#speeds button").forEach(b => {
@@ -357,7 +386,145 @@ document.getElementById("share").onclick = async () => {
   }
 };
 
+/* ===================== ✏️ 페이지에서 일정 편집 ===================== */
+const listEl = document.getElementById("list"), edbar = document.getElementById("edbar"), edmsg = document.getElementById("edmsg");
+const modeOptions = sel => `<option value="">이동수단 없음 (첫 장소)</option>` +
+  Object.entries(MODES).map(([k, m]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${m.icon} ${m.name}</option>`).join("");
+
+function renderEditor() {
+  const idx = view < 0 ? DAYS.map((_, i) => i) : [view];
+  listEl.innerHTML = `<div class="ed">` + idx.map(di => {
+    const d = DAYS[di];
+    return `<div class="ed-day">
+      <div class="ed-dayhead">
+        <input data-d="${di}" data-f="label" value="${esc(d.label)}" placeholder="Day 1">
+        <input data-d="${di}" data-f="date" value="${esc(d.date)}" placeholder="1/31">
+        <button data-act="delday" data-d="${di}">날짜 삭제</button>
+      </div>` +
+      d.stops.map((s, si) => `<div class="ed-stop">
+        <div class="ed-row">
+          <input data-d="${di}" data-s="${si}" data-f="time" value="${esc(s.time)}" placeholder="시간">
+          <input data-d="${di}" data-s="${si}" data-f="name" value="${esc(s.name)}" placeholder="장소 이름">
+        </div>
+        <div class="ed-coord">
+          <input data-d="${di}" data-s="${si}" data-f="coord" value="${okStop(s) ? s.lat + ", " + s.lng : ""}"
+            placeholder="좌표 (예: 41.38, 2.14)">
+          <button data-act="find" data-d="${di}" data-s="${si}">📍 찾기</button>
+          <button data-act="gmap" data-d="${di}" data-s="${si}">구글 지도 ↗</button>
+        </div>
+        <div class="ed-results" id="r-${di}-${si}"></div>
+        <select data-d="${di}" data-s="${si}" data-f="mode">${modeOptions(s.mode)}</select>
+        <input data-d="${di}" data-s="${si}" data-f="note" value="${esc(s.note)}" placeholder="메모">
+        <div class="ed-btns">
+          <button data-act="up" data-d="${di}" data-s="${si}">↑</button>
+          <button data-act="down" data-d="${di}" data-s="${si}">↓</button>
+          <button data-act="del" data-d="${di}" data-s="${si}">삭제</button>
+        </div>
+      </div>`).join("") +
+      `<button class="ed-add" data-act="add" data-d="${di}">+ 장소 추가</button></div>`;
+  }).join("") + (view < 0 ? `<button class="ed-add" data-act="addday">+ 날짜 추가</button>` : "") + `</div>`;
+}
+
+listEl.addEventListener("input", e => {
+  const t = e.target, d = DAYS[t.dataset.d];
+  if (!d || !t.dataset.f) return;
+  if (t.dataset.s === undefined) { d[t.dataset.f] = t.value; return; }
+  const s = d.stops[t.dataset.s];
+  if (t.dataset.f !== "coord") { s[t.dataset.f] = t.value; return; }
+  const p = t.value.split(",").map(x => x.trim());
+  const ok = p.length === 2 && p.every(x => x !== "" && !isNaN(x));
+  t.classList.toggle("bad", !ok && t.value.trim() !== "");
+  if (ok) { s.lat = +p[0]; s.lng = +p[1]; } else { s.lat = ""; s.lng = ""; }
+});
+listEl.addEventListener("change", e => { if (e.target.dataset.f) draw(true); });   // 지도만 다시 그림
+listEl.addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const d = DAYS[b.dataset.d], si = +b.dataset.s, act = b.dataset.act;
+  if (act === "find") return findPlace(b, d.stops[si]);
+  if (act === "gmap") return window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.stops[si].name), "_blank");
+  if (act === "pick") {
+    const s = d.stops[si]; s.lat = +b.dataset.lat; s.lng = +b.dataset.lng;
+    const inp = listEl.querySelector(`[data-d="${b.dataset.d}"][data-s="${si}"][data-f=coord]`);
+    inp.value = s.lat + ", " + s.lng; inp.classList.remove("bad");
+    b.parentElement.innerHTML = "✅ 좌표를 넣었어요."; draw(true);
+    return markers.length && map.flyTo([s.lat, s.lng], 15);
+  }
+  if (act === "add") d.stops.push({ time: "", name: "", lat: "", lng: "", mode: "", note: "" });
+  if (act === "del" && confirm(`"${d.stops[si].name || "이 장소"}"를 삭제할까요?`)) d.stops.splice(si, 1);
+  if (act === "up" && si > 0) d.stops.splice(si - 1, 0, d.stops.splice(si, 1)[0]);
+  if (act === "down" && si < d.stops.length - 1) d.stops.splice(si + 1, 0, d.stops.splice(si, 1)[0]);
+  if (act === "addday") DAYS.push({ label: "Day " + (DAYS.length + 1), date: "", stops: [] });
+  if (act === "delday" && confirm(`${d.label}의 일정을 모두 삭제할까요?`)) { DAYS.splice(+b.dataset.d, 1); view = -1; }
+  buildTabs(); draw();
+});
+
+function buildTabs() {
+  document.getElementById("tabs").innerHTML =
+    `<button>전체</button>` + DAYS.map(d => `<button>${esc(d.label)}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.onclick = () => { view = i - 1; reset(); draw(); });
+}
+
+document.getElementById("edit").onclick = () => { editing = true; edbar.hidden = false; reset(); draw(); };
+document.getElementById("ed-done").onclick = () => { editing = false; edbar.hidden = true; buildTabs(); draw(); };
+document.getElementById("ed-token").onclick = () => { localStorage.removeItem("gh-token"); edmsg.textContent = "이 기기에 저장된 토큰을 지웠어요."; };
+document.getElementById("ed-save").onclick = async e => {
+  const btn = e.target; btn.disabled = true; edmsg.textContent = "저장 중…";
+  try {
+    if (await saveToGitHub(DAYS)) edmsg.textContent = "✅ 저장했어요! 1~2분 뒤 모든 사람 화면에 반영돼요.";
+    else edmsg.textContent = "저장을 취소했어요.";
+  } catch (err) { edmsg.textContent = "⚠️ " + err.message; }
+  btn.disabled = false;
+};
+
+/* 📍 장소 이름으로 좌표 찾기 (무료 오픈스트리트맵 검색) */
+async function findPlace(btn, s) {
+  const box = document.getElementById(`r-${btn.dataset.d}-${btn.dataset.s}`);
+  if (!s.name.trim()) { box.textContent = "장소 이름을 먼저 적어 주세요."; return; }
+  box.textContent = "찾는 중…";
+  try {
+    const res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=ko&q=" + encodeURIComponent(s.name));
+    const list = await res.json();
+    box.innerHTML = list.length
+      ? list.map(p => `<button data-act="pick" data-d="${btn.dataset.d}" data-s="${btn.dataset.s}" data-lat="${p.lat}" data-lng="${p.lon}">` +
+          `📍 ${esc(p.display_name.split(",")[0])} <small>${esc(p.display_name.split(",").slice(1, 4).join(","))}</small></button>`).join("")
+      : "못 찾았어요. 도시 이름을 붙이거나(예: 세비야 대성당 Sevilla) 현지어·영어 이름으로 바꿔 보세요. 아니면 [구글 지도]에서 좌표를 복사해 주세요.";
+  } catch (e) { box.textContent = "검색에 실패했어요. 잠시 뒤 다시 눌러 주세요."; }
+}
+
+/* 페이지 데이터 → GitHub 파일에 저장 (파일 속 DATA 표시 사이만 바꿈) */
+const MK_S = "/*DATA-" + "START*/", MK_E = "/*DATA-" + "END*/";
+async function saveToGitHub(data) {
+  const parts = location.pathname.split("/").filter(Boolean);
+  const owner = location.hostname.split(".")[0], repo = parts[0], path = parts.slice(1).join("/");
+  if (!location.hostname.endsWith(".github.io") || !repo || !path) throw new Error("GitHub Pages 주소에서 열었을 때만 저장할 수 있어요.");
+  let token = localStorage.getItem("gh-token");
+  if (!token) {
+    token = (prompt("GitHub 토큰을 붙여 넣으세요.\n(이 기기에만 저장되고, 처음 한 번만 물어봐요)") || "").trim();
+    if (!token) return false;
+  }
+  const api = `https://api.github.com/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+  const cur = await fetch(api, { headers, cache: "no-store" });
+  if ([401, 403, 404].includes(cur.status)) throw new Error("토큰이 틀렸거나 이 저장소 권한이 없어요. 다시 [GitHub에 저장]을 누르면 토큰을 새로 물어봐요.");
+  if (!cur.ok) throw new Error(`GitHub에서 파일을 읽지 못했어요 (${cur.status})`);
+  const file = await cur.json();
+  const text = new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), c => c.charCodeAt(0)));
+  const a = text.indexOf(MK_S), b = text.indexOf(MK_E, a);
+  if (a < 0 || b < 0) throw new Error("GitHub 파일에서 데이터 표시(DATA-START/END)를 찾지 못했어요.");
+  const out = text.slice(0, a + MK_S.length) + JSON.stringify(data, null, 2).replace(/</g, "\\u003c") + text.slice(b);
+  let bin = ""; for (const x of new TextEncoder().encode(out)) bin += String.fromCharCode(x);
+  const res = await fetch(api, { method: "PUT", headers,
+    body: JSON.stringify({ message: "페이지에서 일정 수정", content: btoa(bin), sha: file.sha }) });
+  if (res.status === 409) throw new Error("다른 곳에서 먼저 저장했어요. 새로고침한 뒤 다시 고쳐 주세요.");
+  if ([401, 403, 404].includes(res.status)) throw new Error("이 토큰에는 저장 권한이 없어요. 토큰의 Contents 권한을 'Read and write'로 해 주세요.");
+  if (!res.ok) throw new Error(`저장하지 못했어요 (${res.status})`);
+  localStorage.setItem("gh-token", token);   // 저장에 성공한 토큰만 기억
+  return true;
+}
+
+buildTabs();
 draw();
 </script>
 </body>
 </html>
+

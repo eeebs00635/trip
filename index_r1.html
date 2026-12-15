@@ -60,6 +60,8 @@
   li .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font-size:.8rem; font-weight:700; }
   li small { color:var(--sub); display:block; }
   .t { color:#d62828; font-weight:700; } .nt { color:#1d4ed8; }
+  li > div { min-width:0; overflow-wrap:anywhere; }
+  .lnk { display:inline-block; padding:1px 8px; margin:2px 0; border-radius:999px; background:#e0ecff; color:#1d4ed8; text-decoration:none; font-weight:600; }
   .day-h { margin:16px 0 8px; font-weight:700; }
   .pin { background:var(--ink); color:#fff; border:2px solid #fff; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:700; box-shadow:0 1px 4px #0005; }
   .mover { background:var(--accent); border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 4px #d9534f55; }
@@ -631,6 +633,8 @@ const SEG_MS = 1500;   // 한 구간 이동에 걸리는 기본 시간(ms)
 const WALK_KMH = 4;    // 도보 시간 계산용 속도
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// 메모 속 주소(https://…)를 눌러서 열리는 🔗 링크 버튼으로 바꿈
+const linkify = s => esc(s).replace(/https?:\/\/[^\s()<>"]+/g, u => `<a class="lnk" href="${u}" target="_blank" rel="noopener">🔗 링크</a>`);
 // 좌표를 "41.38"처럼 따옴표로 적어도 숫자로 바꿔서 사용
 const valid = s => String(s.lat).trim() !== "" && String(s.lng).trim() !== "" && !isNaN(s.lat) && !isNaN(s.lng);
 DAYS.forEach(d => d.stops = d.stops.filter(valid).map(s => ({ ...s, lat: +s.lat, lng: +s.lng })));
@@ -672,12 +676,12 @@ function draw(mapOnly) {
       n++;
       const m = L.marker([s.lat, s.lng], {
         icon: L.divIcon({ className: "pin", html: n, iconSize: [24, 24] })
-      }).bindPopup(`<b>${esc(s.name)}</b><br><span class="t">${esc(s.time)}</span> <span class="nt">${esc(s.note)}</span><br>` +
+      }).bindPopup(`<b>${esc(s.name)}</b><br><span class="t">${esc(s.time)}</span> <span class="nt">${linkify(s.note)}</span><br>` +
                    `<a href="https://www.google.com/maps/search/restaurants/@${s.lat},${s.lng},17z" target="_blank" rel="noopener">🍽️ 주변 맛집 보기 ↗</a>`
       ).addTo(layer);
       markers.push(m); bounds.push([s.lat, s.lng]);
       listHtml += `<li data-k="${markers.length - 1}"><span class="n">${n}</span><div><span class="t">${esc(s.time)}</span> <b>${esc(s.name)}</b>` +
-        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].icon : ""} <span class="nt">${esc(s.note)}</span></small></div></li>`;
+        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].icon : ""} <span class="nt">${linkify(s.note)}</span></small></div></li>`;
       if (i > 0) {
         const a = stops[i - 1], md = MODES[s.mode] || MODES.walk;
         const line = L.polyline([[a.lat, a.lng], [s.lat, s.lng]], {
@@ -694,7 +698,8 @@ function draw(mapOnly) {
     if (editing) renderEditor();
     else {
       document.getElementById("list").innerHTML = listHtml;
-      document.querySelectorAll("li").forEach(li => li.onclick = () => {
+      document.querySelectorAll("li").forEach(li => li.onclick = e => {
+        if (e.target.closest("a")) return;
         const m = markers[li.dataset.k]; map.flyTo(m.getLatLng(), 15); m.openPopup();
       });
     }

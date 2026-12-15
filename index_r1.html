@@ -72,7 +72,7 @@
 
 /* ============================================================
    - mode: 이전 장소에서 "이 장소까지" 어떻게 갔는지
-     walk(도보) subway(지하철) train(기차) bus(버스) taxi(택시) plane(비행기)
+     walk(도보) subway(지하철) train(기차) bus(버스) taxi(택시) rent(렌트카) plane(비행기)
    ============================================================ */
 const TITLE = "은지♥광선 신혼 여행 동선";
 
@@ -92,9 +92,9 @@ const DAYS = [
   ]},
   { label: "Day 3", date: "2/2", stops: [
       { time: "12:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "", note: "" },
-      { time: "", name: "스페인 광장", lat: "37.378117451149976", lng: "-5.988505885280411", mode: "alk", note: "" },
-      { time: "", name: "세비야 대성당", lat: "37.385952543325395", lng: "-5.992656194035022", mode: "alk", note: "" },
-      { time: "", name: "세비야 알카사르", lat: "37.38328204866596", lng: "-5.989968213081313", mode: "alk", note: "2시간 정도 관광" },
+      { time: "", name: "스페인 광장", lat: "37.378117451149976", lng: "-5.988505885280411", mode: "walk", note: "" },
+      { time: "", name: "세비야 대성당", lat: "37.385952543325395", lng: "-5.992656194035022", mode: "walk", note: "" },
+      { time: "", name: "세비야 알카사르", lat: "37.38328204866596", lng: "-5.989968213081313", mode: "walk", note: "2시간 정도 관광" },
       { time: "", name: "메트로폴 파라솔 전망대", lat: "37.39312500031934", lng: "-5.991358486362626", mode: "", note: "" },
       { time: "19:00", name: "세비야 페르난도 호텔", lat: "37.38736223771734", lng: "-5.9875080805424", mode: "bus", note: "휴식" }
   ]},
@@ -121,28 +121,28 @@ const DAYS = [
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
-      { time: "19:00", "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "walk", note: "휴식" }
+      { time: "19:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "walk", note: "휴식" }
   ]},
   { label: "Day 7", date: "2/6", stops: [
-      { time: "12:00", "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "" },
+      { time: "12:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
-      { time: "19:00", "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "walk", note: "휴식" }
+      { time: "19:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "walk", note: "휴식" }
   ]},
   { label: "Day 8", date: "2/7", stops: [
-      { time: "12:00", "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "" },
+      { time: "12:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
-      { time: "19:00", "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "walk", note: "휴식" }
+      { time: "19:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "walk", note: "휴식" }
   ]},
   { label: "Day 9", date: "2/8", stops: [
-      { time: "12:00", "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "" },
+      { time: "12:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
@@ -164,7 +164,7 @@ const DAYS = [
       { time: "10:00", name: "에코빈야샤", lat: "39.76981615342419", lng: "2.7270123307193246", mode: "rent", note: "오렌지농장체험, 약 1~2시간 소요" },
       { time: "", name: "소예르항구", lat: "39.79506107648375", lng: "2.6961265819815634", mode: "rent", note: "" },
       { time: "", name: "발데모사 주차장", lat: "39.711579531018906", lng: "2.621088832682", mode: "rent", note: "주차 후 발데모사 구경" },
-      { time: "19:00", name: "에스쁘띠 데 발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "rend", note: "휴식" }
+      { time: "19:00", name: "에스쁘띠 데 발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "rent", note: "휴식" }
 ]},
   { label: "Day 12", date: "2/11", stops: [
       { time: "12:00", name: "에스쁘띠 데 발데모사 호텔", lat: "39.55147294297872", lng: "2.7356699984345827", mode: "", note: "체크아웃" },
@@ -175,7 +175,7 @@ const DAYS = [
       { time: "19:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "체크인" }
 ]},
   { label: "Day 13", date: "2/12", stops: [
-      { time: "07:00", "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "체크아웃" },
+      { time: "07:00", name: "카탈로니아 스퀘어 호텔", lat: "41.38876720185315", lng: "2.1712989951209365", mode: "", note: "체크아웃" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
       { time: "", name: "", lat: "", lng: "", mode: "", note: "" },
@@ -202,6 +202,7 @@ const MODES = {
   train:  { name: "기차",   icon: "🚆", color: "#7b4bd1" },
   bus:    { name: "버스",   icon: "🚌", color: "#e08a1e" },
   taxi:   { name: "택시",   icon: "🚕", color: "#c9a400" },
+  rent:   { name: "렌트카", icon: "🚗", color: "#0f766e" },
   plane:  { name: "비행기", icon: "✈️", color: "#d9534f", dash: "8 8" }
 };
 const SEG_MS = 1500;   // 한 구간 이동에 걸리는 기본 시간(ms)
@@ -360,4 +361,3 @@ draw();
 </script>
 </body>
 </html>
-ㅍ

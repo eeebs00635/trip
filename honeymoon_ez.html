@@ -32,16 +32,36 @@
   dt { color:var(--sub); } dd { margin:0; }
   .note { margin-top:12px; padding:10px; background:var(--bg); border-radius:8px; font-size:.9rem; }
   .hint { text-align:center; color:var(--sub); font-size:.8rem; }
+  /* ✏️ 편집 화면 */
+  .btn { border:1px solid var(--line); background:var(--card); padding:6px 12px; border-radius:999px; font:inherit; cursor:pointer; }
+  #edit { display:block; margin:0 auto 16px; background:var(--ink); color:#fff; border-color:var(--ink); font-weight:700; }
+  .ef { display:grid; grid-template-columns:80px 1fr; gap:6px; align-items:center; margin-bottom:6px; font-size:.85rem; color:var(--sub); }
+  .ed input { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; color:var(--ink); }
+  .ed-item { border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px; }
+  .ed-btns { display:flex; gap:6px; justify-content:flex-end; margin-top:6px; }
+  .ed-add { width:100%; border-style:dashed; }
+  #edbar { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px; background:var(--bg); border-top:1px solid var(--line); }
+  #edbar .save { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:700; }
+  #edmsg { width:100%; text-align:center; font-size:.85rem; color:var(--sub); }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
-<main id="app"></main>
+<main>
+  <div id="app"></div>
+  <div id="edbar" hidden>
+    <button class="btn save" id="ed-save">💾 GitHub에 저장</button>
+    <button class="btn" id="ed-done">✔ 편집 끝내기</button>
+    <button class="btn" id="ed-token">🔑 토큰 지우기</button>
+    <div id="edmsg">고친 뒤 꼭 [GitHub에 저장]을 눌러 주세요.</div>
+  </div>
+</main>
 
 <script>
 /* ============================================================
    - 날짜는 "2027-03-10" 형식 (연-월-일)
    ============================================================ */
-const TRIP = {
+const TRIP = /*DATA-START*/{
   title: "은지♥광선 신혼 여행 준비",
   start: "2027-01-31",          // 출발일
   end:   "2027-02-13",          // 귀국일
@@ -84,14 +104,14 @@ const TRIP = {
       checkIn: "15:00", checkOut: "11:00", address: "C. San José, 21, Casco Antiguo, 41004 Sevilla, 스페인", note: "" },
     { period: "2/3~2/5", name: "포르투 리버 소울", room: "퀸 OR 싱글", breakfast: "포함",
       checkIn: "15:00", checkOut: "11:00", address: "R. do Gen. Torres 95, 4430-108 Vila Nova de Gaia, 포르투갈", note: "" },
-    { period: "2/5~2/9", name: "카탈로니아 스퀘어 호텔", room: "디럭스 킹", breakfast: "바포함",
-      checkIn: "15:00", checkOut: "11:00", address: "Rda. de Sant Pere, 9, Eixample, 08010 Barcelona, 스페인", note: "" },
+    { period: "2/5~2/9", name: "카탈로니아", room: "디럭스 킹", breakfast: "바포함",
+      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
     { period: "2/9~2/11", name: "에스쁘띠 데 발데모사", room: "퀸 OR 싱글", breakfast: "포함",
       checkIn: "15:00", checkOut: "11:00", address: "Carrer Uetam, 1, 07170 Valldemossa, Illes Balears, 스페인", note: "" },
-    { period: "2/11~2/12", name: "카탈로니아 스퀘어 호텔", room: "디럭스 킹", breakfast: "비포함",
-      checkIn: "15:00", checkOut: "11:00", address: "Rda. de Sant Pere, 9, Eixample, 08010 Barcelona, 스페인", note: "" },
-  ].filter(h => h.name)          // 호텔 이름이 빈 칸은 화면에 안 보임
-};
+    { period: "2/11~2/12", name: "카탈로니아", room: "디럭스 킹", breakfast: "비포함",
+      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
+  ]
+}/*DATA-END*/;
 
 /* ========================================== */
 
@@ -108,11 +128,15 @@ function dday() {
   if (today <= end) return "여행 중 ✈️";
   return "다녀왔어요";
 }
-const nights = Math.round((new Date(TRIP.end) - new Date(TRIP.start)) / 864e5);
 const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
+const app = document.getElementById("app");
+let editing = false;
 
+function render() {
+if (editing) return renderEditor();
+const nights = Math.round((new Date(TRIP.end) - new Date(TRIP.start)) / 864e5);
 document.title = TRIP.title;
-document.getElementById("app").innerHTML = `
+app.innerHTML = `
   <header>
     <h1>${esc(TRIP.title)}</h1>
     <div class="dates">${esc(TRIP.start)} ~ ${esc(TRIP.end)} · ${nights}박 ${nights + 1}일</div>
@@ -154,7 +178,7 @@ document.getElementById("app").innerHTML = `
 
   <section>
     <h2>🏨 숙박</h2>
-    ${TRIP.hotels.map((h, i) => `<div ${i ? 'style="border-top:1px solid #e6e2d9;margin-top:12px;padding-top:12px"' : ""}>
+    ${TRIP.hotels.filter(h => h.name).map((h, i) => `<div ${i ? 'style="border-top:1px solid #e6e2d9;margin-top:12px;padding-top:12px"' : ""}>
     <dl>
       ${row("기간", h.period)}${row("호텔", h.name)}${row("객실", h.room)}${row("조식", h.breakfast)}
       ${row("체크인", h.checkIn)}${row("체크아웃", h.checkOut)}${row("주소", h.address)}
@@ -164,8 +188,10 @@ document.getElementById("app").innerHTML = `
   </section>
 
 
+  <button class="btn" id="edit">✏️ 페이지 내용 편집</button>
   <p class="hint">체크 표시는 지금 쓰는 기기에만 저장됩니다.</p>
 `;
+document.getElementById("edit").onclick = () => { editing = true; document.getElementById("edbar").hidden = false; render(); scrollTo(0, 0); };
 
 function updateCount() {
   const n = TRIP.checklist.filter((_, i) => saved[i]).length;
@@ -177,6 +203,105 @@ document.querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListe
   updateCount();
 }));
 updateCount();
+}
+
+/* ===================== ✏️ 페이지에서 내용 편집 ===================== */
+const LABELS = { title: "제목", start: "출발일", end: "귀국일", mapUrl: "지도 주소", flightPrice: "항공 가격",
+  checklist: "✅ 체크리스트", flights: "✈️ 항공", trains: "🚇 기차", hotels: "🏨 숙박",
+  label: "구분", date: "날짜", airline: "항공사", flightNo: "편명", from: "출발지", fromTime: "출발 시간",
+  to: "도착지", toTime: "도착 시간", carriage: "호차", seat: "좌석", period: "기간", name: "이름", room: "객실",
+  breakfast: "조식", checkIn: "체크인", checkOut: "체크아웃", address: "주소", note: "메모" };
+const TEMPLATES = {
+  checklist: "",
+  flights: { label: "", date: "", airline: "", flightNo: "", from: "", fromTime: "", to: "", toTime: "" },
+  trains: { date: "", carriage: "", seat: "", from: "", fromTime: "", to: "", toTime: "" },
+  hotels: { period: "", name: "", room: "", breakfast: "", checkIn: "15:00", checkOut: "11:00", address: "", note: "" }
+};
+const field = (path, key, val) =>
+  `<label class="ef"><span>${LABELS[key] || key}</span><input data-p="${path}" value="${esc(val)}"></label>`;
+
+function renderEditor() {
+  const entries = Object.entries(TRIP);
+  let h = `<header><h1>✏️ 내용 편집</h1></header><div class="ed"><section><h2>기본 정보</h2>` +
+    entries.filter(([, v]) => typeof v === "string").map(([k, v]) => field(k, k, v)).join("") + `</section>`;
+  for (const [k, list] of entries.filter(([, v]) => Array.isArray(v))) {
+    h += `<section><h2>${LABELS[k] || k}</h2>` + list.map((item, i) => `<div class="ed-item">` +
+      (typeof item === "string" ? `<input data-p="${k}.${i}" value="${esc(item)}">`
+        : Object.entries(item).map(([kk, vv]) => field(`${k}.${i}.${kk}`, kk, vv)).join("")) +
+      `<div class="ed-btns">
+        <button class="btn" data-act="up" data-k="${k}" data-i="${i}">↑</button>
+        <button class="btn" data-act="down" data-k="${k}" data-i="${i}">↓</button>
+        <button class="btn" data-act="del" data-k="${k}" data-i="${i}">삭제</button>
+      </div></div>`).join("") +
+      `<button class="btn ed-add" data-act="add" data-k="${k}">+ 추가</button></section>`;
+  }
+  app.innerHTML = h + `</div>`;
+}
+
+app.addEventListener("input", e => {
+  const p = e.target.dataset.p; if (!editing || !p) return;
+  const keys = p.split("."); let o = TRIP;
+  for (const k of keys.slice(0, -1)) o = o[k];
+  o[keys[keys.length - 1]] = e.target.value;
+});
+app.addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!editing || !b) return;
+  const list = TRIP[b.dataset.k], i = +b.dataset.i, act = b.dataset.act;
+  if (act === "add") {
+    const t = TEMPLATES[b.dataset.k] ?? (list[0] && typeof list[0] === "object" ? Object.fromEntries(Object.keys(list[0]).map(k => [k, ""])) : "");
+    list.push(typeof t === "object" ? { ...t } : t);
+  }
+  if (act === "del" && confirm("이 항목을 삭제할까요?")) list.splice(i, 1);
+  if (act === "up" && i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]);
+  if (act === "down" && i < list.length - 1) list.splice(i + 1, 0, list.splice(i, 1)[0]);
+  render();
+});
+
+const edmsg = document.getElementById("edmsg");
+document.getElementById("ed-done").onclick = () => { editing = false; document.getElementById("edbar").hidden = true; render(); };
+document.getElementById("ed-token").onclick = () => { localStorage.removeItem("gh-token"); edmsg.textContent = "이 기기에 저장된 토큰을 지웠어요."; };
+document.getElementById("ed-save").onclick = async e => {
+  const btn = e.target; btn.disabled = true; edmsg.textContent = "저장 중…";
+  try {
+    if (await saveToGitHub(TRIP)) edmsg.textContent = "✅ 저장했어요! 1~2분 뒤 모든 사람 화면에 반영돼요.";
+    else edmsg.textContent = "저장을 취소했어요.";
+  } catch (err) { edmsg.textContent = "⚠️ " + err.message; }
+  btn.disabled = false;
+};
+
+/* 페이지 데이터 → GitHub 파일에 저장 (파일 속 DATA 표시 사이만 바꿈) */
+const MK_S = "/*DATA-" + "START*/", MK_E = "/*DATA-" + "END*/";
+async function saveToGitHub(data) {
+  const parts = location.pathname.split("/").filter(Boolean);
+  const owner = location.hostname.split(".")[0], repo = parts[0], path = parts.slice(1).join("/");
+  if (!location.hostname.endsWith(".github.io") || !repo || !path) throw new Error("GitHub Pages 주소에서 열었을 때만 저장할 수 있어요.");
+  let token = localStorage.getItem("gh-token");
+  if (!token) {
+    token = (prompt("GitHub 토큰을 붙여 넣으세요.\n(이 기기에만 저장되고, 처음 한 번만 물어봐요)") || "").trim();
+    if (!token) return false;
+  }
+  const api = `https://api.github.com/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+  const cur = await fetch(api, { headers, cache: "no-store" });
+  if ([401, 403, 404].includes(cur.status)) throw new Error("토큰이 틀렸거나 이 저장소 권한이 없어요. 다시 [GitHub에 저장]을 누르면 토큰을 새로 물어봐요.");
+  if (!cur.ok) throw new Error(`GitHub에서 파일을 읽지 못했어요 (${cur.status})`);
+  const file = await cur.json();
+  const text = new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), c => c.charCodeAt(0)));
+  const a = text.indexOf(MK_S), b = text.indexOf(MK_E, a);
+  if (a < 0 || b < 0) throw new Error("GitHub 파일에서 데이터 표시(DATA-START/END)를 찾지 못했어요.");
+  const out = text.slice(0, a + MK_S.length) + JSON.stringify(data, null, 2).replace(/</g, "\\u003c") + text.slice(b);
+  let bin = ""; for (const x of new TextEncoder().encode(out)) bin += String.fromCharCode(x);
+  const res = await fetch(api, { method: "PUT", headers,
+    body: JSON.stringify({ message: "페이지에서 일정 수정", content: btoa(bin), sha: file.sha }) });
+  if (res.status === 409) throw new Error("다른 곳에서 먼저 저장했어요. 새로고침한 뒤 다시 고쳐 주세요.");
+  if ([401, 403, 404].includes(res.status)) throw new Error("이 토큰에는 저장 권한이 없어요. 토큰의 Contents 권한을 'Read and write'로 해 주세요.");
+  if (!res.ok) throw new Error(`저장하지 못했어요 (${res.status})`);
+  localStorage.setItem("gh-token", token);   // 저장에 성공한 토큰만 기억
+  return true;
+}
+
+
+render();
 </script>
 </body>
 </html>

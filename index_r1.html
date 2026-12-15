@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="여행을떠나요">
+<meta name="theme-color" content="#f6f4ef">
+<title>여행 동선</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#222; --sub:#777; --line:#e6e2d9; --accent:#d9534f; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 40px; }
+  header { text-align:center; margin-bottom:12px; }
+  h1 { margin:0; font-size:1.5rem; }
+  header a { display:block; text-align:center; padding:12px; margin-top:12px; border-radius:12px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; }
+  .tabs, .controls, .legend { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:10px 0; }
+  button { border:1px solid var(--line); background:var(--card); padding:6px 12px; border-radius:999px; font:inherit; cursor:pointer; }
+  button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  #play { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; }
+  #share { background:#fee500; border-color:#fee500; color:#191919; font-weight:700; }
+  /* ✏️ 편집 화면 */
+  #edit { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:700; }
+  .ed input, .ed select { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .ed-day { margin-bottom:18px; }
+  .ed-dayhead { display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin:16px 0 8px; }
+  .ed-stop { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; display:grid; gap:6px; }
+  .ed-row { display:grid; grid-template-columns:90px 1fr; gap:6px; }
+  .ed-btns { display:flex; gap:6px; justify-content:flex-end; }
+  .ed-add { width:100%; border-style:dashed; }
+  .ed-coord { display:grid; grid-template-columns:1fr auto auto; gap:6px; }
+  .ed-coord button { white-space:nowrap; }
+  .ed-results button { display:block; width:100%; text-align:left; border-radius:8px; margin-top:4px; font-size:.85rem; }
+  .ed-results small { color:var(--sub); }
+  .bad { border-color:#d62828 !important; background:#fff5f5 !important; }
+  #edbar { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px; background:var(--bg); border-top:1px solid var(--line); z-index:1000; }
+  #edbar .save { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:700; }
+  #edmsg { width:100%; text-align:center; font-size:.85rem; color:var(--sub); }
+  #food-btn { display:block; width:100%; margin:10px 0; padding:12px; border-radius:12px; background:#c2410c; color:#fff; border:0; font-weight:700; }
+  #food-btn small { display:block; font-weight:400; }
+  #food-list { margin-bottom:10px; }
+  #food-list a { display:flex; justify-content:space-between; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:6px; color:inherit; text-decoration:none; }
+  #food-list a small { color:var(--sub); }
+  #food-list a span:last-child { color:#c2410c; white-space:nowrap; font-size:.85rem; }
+  #map { height:58vh; min-height:340px; border-radius:14px; border:1px solid var(--line); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+  .stats div { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .stats b { display:block; font-size:1.2rem; } .stats small { color:var(--sub); }
+  .legend span { font-size:.85rem; color:var(--sub); display:flex; align-items:center; gap:4px; }
+  .legend i { width:18px; height:4px; border-radius:2px; display:inline-block; }
+  ol { list-style:none; padding:0; margin:0; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; cursor:pointer; display:flex; gap:10px; }
+  li.now { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
+  li .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font-size:.8rem; font-weight:700; }
+  li small { color:var(--sub); display:block; }
+  .t { color:#d62828; font-weight:700; } .nt { color:#1d4ed8; }
+  .day-h { margin:16px 0 8px; font-weight:700; }
+  .pin { background:var(--ink); color:#fff; border:2px solid #fff; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:700; box-shadow:0 1px 4px #0005; }
+  .mover { background:var(--accent); border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 4px #d9534f55; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <a href="honeymoon_ez.html">📋 여행 준비 페이지 보기</a>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <button id="food-btn"></button>
+  <div id="food-list" hidden></div>
+  <div id="map"></div>
+  <div class="controls">
+    <button id="play">▶ 재생</button>
+    <button id="reset">↺ 처음부터</button>
+    <button id="share">카톡으로 공유</button>
+    <button id="edit">✏️ 일정 편집</button>
+    <span id="speeds"></span>
+  </div>
+  <div class="stats">
+    <div><b id="s-stops">0</b><small>방문지</small></div>
+    <div><b id="s-dist">0</b><small>도보 거리</small></div>
+    <div><b id="s-time">0</b><small>도보 시간</small></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div id="list"></div>
+  <div id="edbar" hidden>
+    <button class="save" id="ed-save">💾 GitHub에 저장</button>
+    <button id="ed-done">✔ 편집 끝내기</button>
+    <button id="ed-token">🔑 토큰 지우기</button>
+    <div id="edmsg">고친 뒤 꼭 [GitHub에 저장]을 눌러 주세요.</div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+
+/* ============================================================
+   - mode: 이전 장소에서 "이 장소까지" 어떻게 갔는지
+     walk(도보) subway(지하철) train(기차) bus(버스) taxi(택시) rent(렌트카) plane(비행기)
+   ============================================================ */
+const TITLE = "은지♥광선 신혼 여행 동선";
+
+const DAYS = /*DATA-START*/[
+  {
+    "label": "Day 1",
+    "date": "1/31",
+    "stops": [
+      {
+        "time": "18:55",
+        "name": "바르셀로나공항",
+        "lat": 41.29913795748899,
+        "lng": 2.0831619252371607,
+        "mode": "plane",
+        "note": "가자"
+      },
+      {
+        "time": "20:00",
+        "name": "아바산츠 호텔",
+        "lat": 41.383060668051044,
+        "lng": 2.1405038215720267,
+        "mode": "train",
+        "note": "\u003c아바산츠가는법>터미널1에서 터미널2로 무료셔틀타고 이동(15-20분) -> 1.기차타고 산츠역:젤 저렴2. 우버택시 /소요시간은 비슷"
+      }
+    ]
+  },
+  {
+    "label": "Day 2",
+    "date": "2/1",
+    "stops": [
+      {
+        "time": "08:00",
+        "name": "아바산츠 호텔",
+        "lat": 41.383060668051044,
+        "lng": 2.1405038215720267,
+        "mode": "",
+        "note": "체크아웃"
+      },
+      {
+        "time": "08:24",
+        "name": "산츠역",
+        "lat": 41.37913417342207,
+        "lng": 2.1398360713051936,
+        "mode": "walk",
+        "note": ""
+      },
+      {
+        "time": "15:04",
+        "name": "세비야산타후스타역",
+        "lat": 37.39256377609063,
+        "lng": -5.974315432660071,
+        "mode": "train",
+        "note": "역에서 시내가는법(https://m.blog.naver.com/clsrntns/224414965958)"
+      },
+      {
+        "time": "16:00",
+        "name": "세비야 페르난도 호텔",
+        "lat": 37.38736223771734,
+        "lng": -5.9875080805424,
+        "mode": "bus",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "세비야 대성당",
+        "lat": 37.385952543325395,
+        "lng": -5.992656194035022,
+        "mode": "",
+        "note": "주변 산책"
+      },
+      {
+        "time": "",
+        "name": "스페인 광장",
+        "lat": 37.378117451149976,
+        "lng": -5.988505885280411,
+        "mode": "walk",
+        "note": "일몰 30분 전 방문하기(선셋&분수/큰 길로 다니기)"
+      },
+      {
+        "time": "19:00",
+        "name": "세비야 페르난도 호텔",
+        "lat": 37.38736223771734,
+        "lng": -5.9875080805424,
+        "mode": "bus",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 3",
+    "date": "2/2",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "세비야 페르난도 호텔",
+        "lat": 37.38736223771734,
+        "lng": -5.9875080805424,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "스페인 광장",
+        "lat": 37.378117451149976,
+        "lng": -5.988505885280411,
+        "mode": "walk",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "세비야 대성당",
+        "lat": 37.385952543325395,
+        "lng": -5.992656194035022,
+        "mode": "walk",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "세비야 알카사르",
+        "lat": 37.38328204866596,
+        "lng": -5.989968213081313,
+        "mode": "walk",
+        "note": "2시간 정도 관광"
+      },
+      {
+        "time": "",
+        "name": "메트로폴 파라솔 전망대",
+        "lat": 37.39312500031934,
+        "lng": -5.991358486362626,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "세비야 페르난도 호텔",
+        "lat": 37.38736223771734,
+        "lng": -5.9875080805424,
+        "mode": "bus",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 4",
+    "date": "2/3",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "세비야 페르난도 호텔",
+        "lat": 37.38736223771734,
+        "lng": -5.9875080805424,
+        "mode": "",
+        "note": "체크아웃"
+      },
+      {
+        "time": "",
+        "name": "세비야 공항",
+        "lat": 37.42036350124651,
+        "lng": -5.89059015725845,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "프란시스쿠 드 사 카르네이루 공항",
+        "lat": 41.24873016112107,
+        "lng": -8.677026729518388,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "포르투 리버 소울 호텔",
+        "lat": 41.137936575265975,
+        "lng": -8.609125104111325,
+        "mode": "train",
+        "note": ""
+      }
+    ]
+  },
+  {
+    "label": "Day 5",
+    "date": "2/4",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "포르투 리버 소울 호텔",
+        "lat": 41.137936575265975,
+        "lng": -8.609125104111325,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "포르투 리버 소울 호텔",
+        "lat": 41.137936575265975,
+        "lng": -8.609125104111325,
+        "mode": "train",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 6",
+    "date": "2/5",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "포르투 리버 소울 호텔",
+        "lat": 41.137936575265975,
+        "lng": -8.609125104111325,
+        "mode": "",
+        "note": "체크아웃"
+      },
+      {
+        "time": "",
+        "name": "프란시스쿠 드 사 카르네이루 공항",
+        "lat": 41.24873016112107,
+        "lng": -8.677026729518388,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "바르셀로나공항",
+        "lat": 41.29913795748899,
+        "lng": 2.0831619252371607,
+        "mode": "plane",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "walk",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 7",
+    "date": "2/6",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "walk",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 8",
+    "date": "2/7",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "walk",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 9",
+    "date": "2/8",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "walk",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 10",
+    "date": "2/9",
+    "stops": [
+      {
+        "time": "07:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "taxi",
+        "note": "체크아웃"
+      },
+      {
+        "time": "08:20",
+        "name": "바르셀로나공항",
+        "lat": 41.29913795748899,
+        "lng": 2.0831619252371607,
+        "mode": "plane",
+        "note": "팔마공항행, 부엘링항공, VY3914"
+      },
+      {
+        "time": "09:10",
+        "name": "팔마공항",
+        "lat": 39.55147294297872,
+        "lng": 2.7356699984345827,
+        "mode": "plane",
+        "note": "10시 렌트카 수령"
+      },
+      {
+        "time": "",
+        "name": "팔마 대성당",
+        "lat": 39.56762747443592,
+        "lng": 2.648692075418668,
+        "mode": "rent",
+        "note": "주차방법(https://m.blog.naver.com/mipo6950/224059432218)"
+      },
+      {
+        "time": "13:30",
+        "name": "드라크 동굴",
+        "lat": 39.53590398453372,
+        "lng": 3.330966687057539,
+        "mode": "rent",
+        "note": "14시 입장"
+      },
+      {
+        "time": "",
+        "name": "발데모사 주차장",
+        "lat": 39.711579531018906,
+        "lng": 2.621088832682,
+        "mode": "rent",
+        "note": "주차 후 발데모사 구경"
+      },
+      {
+        "time": "19:00",
+        "name": "발데모사 호텔",
+        "lat": 39.55147294297872,
+        "lng": 2.7356699984345827,
+        "mode": "rent",
+        "note": "체크인, 주차방법(https://m.blog.naver.com/onetwook/224403635201)"
+      }
+    ]
+  },
+  {
+    "label": "Day 11",
+    "date": "2/10",
+    "stops": [
+      {
+        "time": "",
+        "name": "에스쁘띠 데 발데모사 호텔",
+        "lat": 39.55147294297872,
+        "lng": 2.7356699984345827,
+        "mode": "rent",
+        "note": ""
+      },
+      {
+        "time": "10:00",
+        "name": "에코빈야샤",
+        "lat": 39.76981615342419,
+        "lng": 2.7270123307193246,
+        "mode": "rent",
+        "note": "오렌지농장체험, 약 1~2시간 소요"
+      },
+      {
+        "time": "",
+        "name": "소예르항구",
+        "lat": 39.79506107648375,
+        "lng": 2.6961265819815634,
+        "mode": "rent",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "발데모사 주차장",
+        "lat": 39.711579531018906,
+        "lng": 2.621088832682,
+        "mode": "rent",
+        "note": "주차 후 발데모사 구경"
+      },
+      {
+        "time": "19:00",
+        "name": "에스쁘띠 데 발데모사 호텔",
+        "lat": 39.55147294297872,
+        "lng": 2.7356699984345827,
+        "mode": "rent",
+        "note": "휴식"
+      }
+    ]
+  },
+  {
+    "label": "Day 12",
+    "date": "2/11",
+    "stops": [
+      {
+        "time": "12:00",
+        "name": "에스쁘띠 데 발데모사 호텔",
+        "lat": 39.55147294297872,
+        "lng": 2.7356699984345827,
+        "mode": "",
+        "note": "체크아웃"
+      },
+      {
+        "time": "",
+        "name": "올리바르 시장",
+        "lat": 39.57386354929654,
+        "lng": 2.6541261963166227,
+        "mode": "rent",
+        "note": ""
+      },
+      {
+        "time": "",
+        "name": "팔마 대성당",
+        "lat": 39.56762747443592,
+        "lng": 2.648692075418668,
+        "mode": "rent",
+        "note": "주차방법(https://m.blog.naver.com/mipo6950/224059432218)"
+      },
+      {
+        "time": "14:35",
+        "name": "팔마공항",
+        "lat": 39.55147294297872,
+        "lng": 2.7356699984345827,
+        "mode": "plane",
+        "note": "바르셀로나행, 부엘링항공, VY3933"
+      },
+      {
+        "time": "15:25",
+        "name": "바르셀로나공항",
+        "lat": 41.29913795748899,
+        "lng": 2.0831619252371607,
+        "mode": "plane",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "",
+        "note": "체크인"
+      }
+    ]
+  },
+  {
+    "label": "Day 13",
+    "date": "2/12",
+    "stops": [
+      {
+        "time": "07:00",
+        "name": "카탈로니아 스퀘어 호텔",
+        "lat": 41.38876720185315,
+        "lng": 2.1712989951209365,
+        "mode": "",
+        "note": "체크아웃"
+      },
+      {
+        "time": "20:40",
+        "name": "바르셀로나공항",
+        "lat": 41.29913795748899,
+        "lng": 2.0831619252371607,
+        "mode": "plane",
+        "note": "팔마공항행, 부엘링항공, VY3914"
+      }
+    ]
+  },
+  {
+    "label": "Day 14",
+    "date": "2/13",
+    "stops": [
+      {
+        "time": "17:00",
+        "name": "인천공항",
+        "lat": 37.46766,
+        "lng": 126.43415,
+        "mode": "plane",
+        "note": "도착"
+      }
+    ]
+  }
+]/*DATA-END*/;
+
+/* 🍰 맛집·디저트: 이름과 지역만 적으면 구글 지도 검색으로 연결됩니다.
+   추가하려면 { name: ... } 줄을 복사해서 붙이세요. 이름이 빈 줄은 안 보입니다. */
+const FOODS = [
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" },
+  { name: "", area: "", note: "" }
+].filter(f => f.name);
+/* ===================== 아래는 고치지 않아도 됩니다 ===================== */
+
+const MODES = {
+  walk:   { name: "도보",   icon: "👣", color: "#2e9e5b", dash: "1 8" },
+  subway: { name: "지하철", icon: "🚇", color: "#2f6fd6" },
+  train:  { name: "기차",   icon: "🚆", color: "#7b4bd1" },
+  bus:    { name: "버스",   icon: "🚌", color: "#e08a1e" },
+  taxi:   { name: "택시",   icon: "🚕", color: "#c9a400" },
+  rent:   { name: "렌트카", icon: "🚗", color: "#0f766e" },
+  plane:  { name: "비행기", icon: "✈️", color: "#d9534f", dash: "8 8" }
+};
+const SEG_MS = 1500;   // 한 구간 이동에 걸리는 기본 시간(ms)
+const WALK_KMH = 4;    // 도보 시간 계산용 속도
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// 좌표를 "41.38"처럼 따옴표로 적어도 숫자로 바꿔서 사용
+const valid = s => String(s.lat).trim() !== "" && String(s.lng).trim() !== "" && !isNaN(s.lat) && !isNaN(s.lng);
+DAYS.forEach(d => d.stops = d.stops.filter(valid).map(s => ({ ...s, lat: +s.lat, lng: +s.lng })));
+const okStop = s => typeof s.lat === "number" && typeof s.lng === "number" && isFinite(s.lat) && isFinite(s.lng);
+let editing = false;
+
+document.title = TITLE;
+document.getElementById("title").textContent = TITLE;
+
+const map = L.map("map");
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, attribution: "&copy; OpenStreetMap"
+}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const mover = L.marker([0, 0], { icon: L.divIcon({ className: "mover", iconSize: [16, 16] }), zIndexOffset: 1000 });
+
+let view = -1, segs = [], markers = [], speed = 1;
+let anim = { seg: 0, t: 0, playing: false, last: 0 };
+
+// ponytail: 직선 거리 기준. 실제 도로 경로가 필요하면 길찾기 API 연동
+function km(a, b) {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+function draw(mapOnly) {
+  stop();
+  layer.clearLayers(); segs = []; markers = [];
+  const days = view < 0 ? DAYS : [DAYS[view]];
+  const bounds = [];
+  let n = 0, walk = 0, listHtml = "";
+
+  days.forEach(d => {
+    listHtml += `<div class="day-h">${esc(d.label)} · ${esc(d.date)}</div><ol>`;
+    const stops = d.stops.filter(okStop);
+    stops.forEach((s, i) => {
+      n++;
+      const m = L.marker([s.lat, s.lng], {
+        icon: L.divIcon({ className: "pin", html: n, iconSize: [24, 24] })
+      }).bindPopup(`<b>${esc(s.name)}</b><br><span class="t">${esc(s.time)}</span> <span class="nt">${esc(s.note)}</span><br>` +
+                   `<a href="https://www.google.com/maps/search/restaurants/@${s.lat},${s.lng},17z" target="_blank" rel="noopener">🍽️ 주변 맛집 보기 ↗</a>`
+      ).addTo(layer);
+      markers.push(m); bounds.push([s.lat, s.lng]);
+      listHtml += `<li data-k="${markers.length - 1}"><span class="n">${n}</span><div><span class="t">${esc(s.time)}</span> <b>${esc(s.name)}</b>` +
+        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].icon : ""} <span class="nt">${esc(s.note)}</span></small></div></li>`;
+      if (i > 0) {
+        const a = stops[i - 1], md = MODES[s.mode] || MODES.walk;
+        const line = L.polyline([[a.lat, a.lng], [s.lat, s.lng]], {
+          color: md.color, weight: 5, opacity: .35, dashArray: md.dash
+        }).addTo(layer);
+        segs.push({ a, b: s, line, mk: markers.length - 1 });
+        if ((s.mode || "walk") === "walk") walk += km(a, s);
+      }
+    });
+    listHtml += "</ol>";
+  });
+
+  if (!mapOnly) {
+    if (editing) renderEditor();
+    else {
+      document.getElementById("list").innerHTML = listHtml;
+      document.querySelectorAll("li").forEach(li => li.onclick = () => {
+        const m = markers[li.dataset.k]; map.flyTo(m.getLatLng(), 15); m.openPopup();
+      });
+    }
+  }
+  document.getElementById("s-stops").textContent = n;
+  document.getElementById("s-dist").textContent = walk.toFixed(1) + "km";
+  const min = Math.round(walk / WALK_KMH * 60);
+  document.getElementById("s-time").textContent = min >= 60 ? `${Math.floor(min / 60)}시간 ${min % 60}분` : `${min}분`;
+
+  if (bounds.length) map.fitBounds(bounds, { padding: [30, 30] });
+  else map.setView([37.5665, 126.978], 5);
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.classList.toggle("on", i - 1 === view));
+}
+
+function highlight(k) {
+  document.querySelectorAll("li").forEach(li => li.classList.toggle("now", +li.dataset.k === k));
+}
+function stop() {
+  anim.playing = false;
+  document.getElementById("play").textContent = "▶ 재생";
+}
+function reset() {
+  stop(); anim.seg = 0; anim.t = 0;
+  segs.forEach(s => s.line.setStyle({ opacity: .35 }));
+  mover.remove(); highlight(-1);
+}
+function frame(ts) {
+  if (!anim.playing) return;
+  anim.t += (ts - anim.last) * speed / SEG_MS; anim.last = ts;
+  while (anim.t >= 1 && anim.seg < segs.length) {
+    const done = segs[anim.seg];
+    done.line.setStyle({ opacity: 1 });
+    markers[done.mk].openPopup(); highlight(done.mk);
+    anim.t -= 1; anim.seg++;
+  }
+  if (anim.seg >= segs.length) { stop(); anim.seg = 0; anim.t = 0; return; }
+  const s = segs[anim.seg], t = anim.t;
+  mover.setLatLng([s.a.lat + (s.b.lat - s.a.lat) * t, s.a.lng + (s.b.lng - s.a.lng) * t]);
+  requestAnimationFrame(frame);
+}
+
+document.getElementById("play").onclick = () => {
+  if (anim.playing) return stop();
+  if (!segs.length) return;
+  if (anim.seg === 0 && anim.t === 0) reset();
+  mover.addTo(map);
+  anim.playing = true; anim.last = performance.now();
+  document.getElementById("play").textContent = "⏸ 일시정지";
+  requestAnimationFrame(frame);
+};
+document.getElementById("reset").onclick = reset;
+
+
+document.getElementById("speeds").innerHTML = [0.5, 1, 2, 4].map(v => `<button data-v="${v}">${v}×</button>`).join(" ");
+document.querySelectorAll("#speeds button").forEach(b => {
+  b.classList.toggle("on", +b.dataset.v === speed);
+  b.onclick = () => {
+    speed = +b.dataset.v;
+    document.querySelectorAll("#speeds button").forEach(x => x.classList.toggle("on", x === b));
+  };
+});
+
+document.getElementById("legend").innerHTML = Object.values(MODES)
+  .map(m => `<span><i style="background:${m.color}"></i>${m.name}</span>`).join("");
+
+// 🍰 맛집 목록 → 구글 지도 검색
+const foodBtn = document.getElementById("food-btn"), foodList = document.getElementById("food-list");
+if (FOODS.length) {
+  foodBtn.innerHTML = `🍰 맛집·디저트<small>${FOODS.length}곳</small>`;
+  foodList.innerHTML = FOODS.map(f => {
+    const q = encodeURIComponent(`${f.name} ${f.area}`.trim());
+    return `<a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">` +
+      `<span><b>${esc(f.name)}</b> <small>${esc(f.area)} ${esc(f.note)}</small></span><span>구글 지도 ↗</span></a>`;
+  }).join("");
+  foodBtn.onclick = () => foodList.hidden = !foodList.hidden;
+} else foodBtn.hidden = true;
+
+// 카톡 공유: 휴대폰은 공유 창(카카오톡 선택), PC는 주소 복사
+document.getElementById("share").onclick = async () => {
+  const data = { title: TITLE, url: location.href };
+  try {
+    if (navigator.share) return await navigator.share(data);
+    await navigator.clipboard.writeText(location.href);
+    alert("주소를 복사했어요. 카카오톡 대화창에 붙여 넣으세요.");
+  } catch (e) {
+    if (e.name !== "AbortError") prompt("이 주소를 복사해서 보내세요.", location.href);
+  }
+};
+
+/* ===================== ✏️ 페이지에서 일정 편집 ===================== */
+const listEl = document.getElementById("list"), edbar = document.getElementById("edbar"), edmsg = document.getElementById("edmsg");
+const modeOptions = sel => `<option value="">이동수단 없음 (첫 장소)</option>` +
+  Object.entries(MODES).map(([k, m]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${m.icon} ${m.name}</option>`).join("");
+
+function renderEditor() {
+  const idx = view < 0 ? DAYS.map((_, i) => i) : [view];
+  listEl.innerHTML = `<div class="ed">` + idx.map(di => {
+    const d = DAYS[di];
+    return `<div class="ed-day">
+      <div class="ed-dayhead">
+        <input data-d="${di}" data-f="label" value="${esc(d.label)}" placeholder="Day 1">
+        <input data-d="${di}" data-f="date" value="${esc(d.date)}" placeholder="1/31">
+        <button data-act="delday" data-d="${di}">날짜 삭제</button>
+      </div>` +
+      d.stops.map((s, si) => `<div class="ed-stop">
+        <div class="ed-row">
+          <input data-d="${di}" data-s="${si}" data-f="time" value="${esc(s.time)}" placeholder="시간">
+          <input data-d="${di}" data-s="${si}" data-f="name" value="${esc(s.name)}" placeholder="장소 이름">
+        </div>
+        <div class="ed-coord">
+          <input data-d="${di}" data-s="${si}" data-f="coord" value="${okStop(s) ? s.lat + ", " + s.lng : ""}"
+            placeholder="좌표 (예: 41.38, 2.14)">
+          <button data-act="find" data-d="${di}" data-s="${si}">📍 찾기</button>
+          <button data-act="gmap" data-d="${di}" data-s="${si}">구글 지도 ↗</button>
+        </div>
+        <div class="ed-results" id="r-${di}-${si}"></div>
+        <select data-d="${di}" data-s="${si}" data-f="mode">${modeOptions(s.mode)}</select>
+        <input data-d="${di}" data-s="${si}" data-f="note" value="${esc(s.note)}" placeholder="메모">
+        <div class="ed-btns">
+          <button data-act="up" data-d="${di}" data-s="${si}">↑</button>
+          <button data-act="down" data-d="${di}" data-s="${si}">↓</button>
+          <button data-act="del" data-d="${di}" data-s="${si}">삭제</button>
+        </div>
+      </div>`).join("") +
+      `<button class="ed-add" data-act="add" data-d="${di}">+ 장소 추가</button></div>`;
+  }).join("") + (view < 0 ? `<button class="ed-add" data-act="addday">+ 날짜 추가</button>` : "") + `</div>`;
+}
+
+listEl.addEventListener("input", e => {
+  const t = e.target, d = DAYS[t.dataset.d];
+  if (!d || !t.dataset.f) return;
+  if (t.dataset.s === undefined) { d[t.dataset.f] = t.value; return; }
+  const s = d.stops[t.dataset.s];
+  if (t.dataset.f !== "coord") { s[t.dataset.f] = t.value; return; }
+  const p = t.value.split(",").map(x => x.trim());
+  const ok = p.length === 2 && p.every(x => x !== "" && !isNaN(x));
+  t.classList.toggle("bad", !ok && t.value.trim() !== "");
+  if (ok) { s.lat = +p[0]; s.lng = +p[1]; } else { s.lat = ""; s.lng = ""; }
+});
+listEl.addEventListener("change", e => { if (e.target.dataset.f) draw(true); });   // 지도만 다시 그림
+listEl.addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const d = DAYS[b.dataset.d], si = +b.dataset.s, act = b.dataset.act;
+  if (act === "find") return findPlace(b, d.stops[si]);
+  if (act === "gmap") return window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.stops[si].name), "_blank");
+  if (act === "pick") {
+    const s = d.stops[si]; s.lat = +b.dataset.lat; s.lng = +b.dataset.lng;
+    const inp = listEl.querySelector(`[data-d="${b.dataset.d}"][data-s="${si}"][data-f=coord]`);
+    inp.value = s.lat + ", " + s.lng; inp.classList.remove("bad");
+    b.parentElement.innerHTML = "✅ 좌표를 넣었어요."; draw(true);
+    return markers.length && map.flyTo([s.lat, s.lng], 15);
+  }
+  if (act === "add") d.stops.push({ time: "", name: "", lat: "", lng: "", mode: "", note: "" });
+  if (act === "del" && confirm(`"${d.stops[si].name || "이 장소"}"를 삭제할까요?`)) d.stops.splice(si, 1);
+  if (act === "up" && si > 0) d.stops.splice(si - 1, 0, d.stops.splice(si, 1)[0]);
+  if (act === "down" && si < d.stops.length - 1) d.stops.splice(si + 1, 0, d.stops.splice(si, 1)[0]);
+  if (act === "addday") DAYS.push({ label: "Day " + (DAYS.length + 1), date: "", stops: [] });
+  if (act === "delday" && confirm(`${d.label}의 일정을 모두 삭제할까요?`)) { DAYS.splice(+b.dataset.d, 1); view = -1; }
+  buildTabs(); draw();
+});
+
+function buildTabs() {
+  document.getElementById("tabs").innerHTML =
+    `<button>전체</button>` + DAYS.map(d => `<button>${esc(d.label)}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.onclick = () => { view = i - 1; reset(); draw(); });
+}
+
+document.getElementById("edit").onclick = () => { editing = true; edbar.hidden = false; reset(); draw(); };
+document.getElementById("ed-done").onclick = () => { editing = false; edbar.hidden = true; buildTabs(); draw(); };
+document.getElementById("ed-token").onclick = () => { localStorage.removeItem("gh-token"); edmsg.textContent = "이 기기에 저장된 토큰을 지웠어요."; };
+document.getElementById("ed-save").onclick = async e => {
+  const btn = e.target; btn.disabled = true; edmsg.textContent = "저장 중…";
+  try {
+    if (await saveToGitHub(DAYS)) edmsg.textContent = "✅ 저장했어요! 1~2분 뒤 모든 사람 화면에 반영돼요.";
+    else edmsg.textContent = "저장을 취소했어요.";
+  } catch (err) { edmsg.textContent = "⚠️ " + err.message; }
+  btn.disabled = false;
+};
+
+/* 📍 장소 이름으로 좌표 찾기 (무료 오픈스트리트맵 검색) */
+async function findPlace(btn, s) {
+  const box = document.getElementById(`r-${btn.dataset.d}-${btn.dataset.s}`);
+  if (!s.name.trim()) { box.textContent = "장소 이름을 먼저 적어 주세요."; return; }
+  box.textContent = "찾는 중…";
+  try {
+    const res = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=ko&q=" + encodeURIComponent(s.name));
+    const list = await res.json();
+    box.innerHTML = list.length
+      ? list.map(p => `<button data-act="pick" data-d="${btn.dataset.d}" data-s="${btn.dataset.s}" data-lat="${p.lat}" data-lng="${p.lon}">` +
+          `📍 ${esc(p.display_name.split(",")[0])} <small>${esc(p.display_name.split(",").slice(1, 4).join(","))}</small></button>`).join("")
+      : "못 찾았어요. 도시 이름을 붙이거나(예: 세비야 대성당 Sevilla) 현지어·영어 이름으로 바꿔 보세요. 아니면 [구글 지도]에서 좌표를 복사해 주세요.";
+  } catch (e) { box.textContent = "검색에 실패했어요. 잠시 뒤 다시 눌러 주세요."; }
+}
+
+/* 페이지 데이터 → GitHub 파일에 저장 (파일 속 DATA 표시 사이만 바꿈) */
+const MK_S = "/*DATA-" + "START*/", MK_E = "/*DATA-" + "END*/";
+async function saveToGitHub(data) {
+  const parts = location.pathname.split("/").filter(Boolean);
+  const owner = location.hostname.split(".")[0], repo = parts[0], path = parts.slice(1).join("/");
+  if (!location.hostname.endsWith(".github.io") || !repo || !path) throw new Error("GitHub Pages 주소에서 열었을 때만 저장할 수 있어요.");
+  let token = localStorage.getItem("gh-token");
+  if (!token) {
+    token = (prompt("GitHub 토큰을 붙여 넣으세요.\n(이 기기에만 저장되고, 처음 한 번만 물어봐요)") || "").trim();
+    if (!token) return false;
+  }
+  const api = `https://api.github.com/repos/${owner}/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
+  const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+  const cur = await fetch(api, { headers, cache: "no-store" });
+  if ([401, 403, 404].includes(cur.status)) throw new Error("토큰이 틀렸거나 이 저장소 권한이 없어요. 다시 [GitHub에 저장]을 누르면 토큰을 새로 물어봐요.");
+  if (!cur.ok) throw new Error(`GitHub에서 파일을 읽지 못했어요 (${cur.status})`);
+  const file = await cur.json();
+  const text = new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), c => c.charCodeAt(0)));
+  const a = text.indexOf(MK_S), b = text.indexOf(MK_E, a);
+  if (a < 0 || b < 0) throw new Error("GitHub 파일에서 데이터 표시(DATA-START/END)를 찾지 못했어요.");
+  const out = text.slice(0, a + MK_S.length) + JSON.stringify(data, null, 2).replace(/</g, "\\u003c") + text.slice(b);
+  let bin = ""; for (const x of new TextEncoder().encode(out)) bin += String.fromCharCode(x);
+  const res = await fetch(api, { method: "PUT", headers,
+    body: JSON.stringify({ message: "페이지에서 일정 수정", content: btoa(bin), sha: file.sha }) });
+  if (res.status === 409) throw new Error("다른 곳에서 먼저 저장했어요. 새로고침한 뒤 다시 고쳐 주세요.");
+  if ([401, 403, 404].includes(res.status)) throw new Error("이 토큰에는 저장 권한이 없어요. 토큰의 Contents 권한을 'Read and write'로 해 주세요.");
+  if (!res.ok) throw new Error(`저장하지 못했어요 (${res.status})`);
+  localStorage.setItem("gh-token", token);   // 저장에 성공한 토큰만 기억
+  return true;
+}
+
+buildTabs();
+draw();
+</script>
+</body>
+</html>
+

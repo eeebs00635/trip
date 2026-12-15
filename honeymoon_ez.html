@@ -48,40 +48,47 @@ const TRIP = {
   mapUrl: "index_r1.html",
 
   checklist: [
-    "은비 선물 사기",
-    "은비 선물 사기",
-    "은비 선물 사기",
-    "온라인 체크인",
-    "eSIM / 포켓와이파이 준비",
-    "여권 유효기간 확인",
-    "환전 / 카드 준비",
-    "숙소 예약 확인서 저장"
+    "여권 챙기기",
+    "석회질 차단 가능 샤워기 필터 구매",
+    "ETIS 일정 확인",
+    "사그라다 파밀리아 성당 입장권 구매",
+    "여권 / 온열안대 / 가습마스크 / 에어팟 챙기기",
+    "환전 / 트레블SOL카드 / 트레블월렛카드비",
+    "ESIM 챙기기",
+    "양가 와인 선물사기",
+    "은지 올리브 크림",
+    "포르투 스냅 예약하기"
   ],
 
   flights: [
     { label: "가는 편", date: "1/31(일)", airline: "대한항공", flightNo: "KE915",
       from: "인천(ICN).터미널2", fromTime: "12:00", to: "바르셀로나(BCN).터미널1", toTime: "18:55" },
-    { label: "가는 편2", date: "2/9(화)", airline: "", flightNo: "VY3914",
+    { label: "가는 편2", date: "2/9(화)", airline: "부엘링항공", flightNo: "VY3914",
       from: "바르셀로나(BCN)", fromTime: "08:20", to: "팔마(PMI)", toTime: "09:10" },
-    { label: "오는 편2", date: "2/11(목)", airline: "대한항공", flightNo: "VY3933",
+    { label: "오는 편2", date: "2/11(목)", airline: "부엘링항공", flightNo: "VY3933",
       from: "팔마(PMI)", fromTime: "14:35", to: "바르셀로나(BCN)", toTime: "15:25" },
     { label: "오는 편", date: "2/12(금)", airline: "대한항공", flightNo: "KE916",
       from: "바르셀로나(BCN).터미널1", fromTime: "20:40", to: "인천(ICN).터미널2", toTime: "17:00+1일" }
   ],
   flightPrice: "", 
 
+    trains: [
+    { date: "2/1", carriage: "2", seat: "6A, 6B",
+      from: "산츠역", fromTime: "08:45", to: "세비아역", toTime: "15:04" },
+  ],
+
   hotels: [
-    { period: "1/31~2/1", name: "아바산츠", room: "디럭스 킹", breakfast: "포함",
+    { period: "1/31~2/1", name: "아바산츠", room: "퀸 OR 싱글", breakfast: "비포함",
       checkIn: "15:00", checkOut: "11:00", address: "Carrer Numància, 32, Sants-Montjuïc, 08029 Barcelona, 스페인", note: "" },
-    { period: "2/1~2/3", name: "세비야 페르난도 호텔", room: "디럭스 킹", breakfast: "포함",
+    { period: "2/1~2/3", name: "세비야 페르난도 호텔", room: "퀸 OR 싱글", breakfast: "비포함",
       checkIn: "15:00", checkOut: "11:00", address: "C. San José, 21, Casco Antiguo, 41004 Sevilla, 스페인", note: "" },
-    { period: "2/3~2/5", name: "포르투 리버 소울", room: "디럭스 킹", breakfast: "포함",
+    { period: "2/3~2/5", name: "포르투 리버 소울", room: "퀸 OR 싱글", breakfast: "포함",
       checkIn: "15:00", checkOut: "11:00", address: "R. do Gen. Torres 95, 4430-108 Vila Nova de Gaia, 포르투갈", note: "" },
-    { period: "2/5~2/9", name: "카탈로니아", room: "디럭스 킹", breakfast: "포함",
+    { period: "2/5~2/9", name: "카탈로니아", room: "디럭스 킹", breakfast: "바포함",
       checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
-    { period: "2/9~2/11", name: "발데모사", room: "디럭스 킹", breakfast: "포함",
-      checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
-    { period: "2/11~2/12", name: "카탈로니아", room: "디럭스 킹", breakfast: "포함",
+    { period: "2/9~2/11", name: "에스쁘띠 데 발데모사", room: "퀸 OR 싱글", breakfast: "포함",
+      checkIn: "15:00", checkOut: "11:00", address: "Carrer Uetam, 1, 07170 Valldemossa, Illes Balears, 스페인", note: "" },
+    { period: "2/11~2/12", name: "카탈로니아", room: "디럭스 킹", breakfast: "비포함",
       checkIn: "15:00", checkOut: "11:00", address: "", note: "" },
   ].filter(h => h.name)          // 호텔 이름이 빈 칸은 화면에 안 보임
 };
@@ -124,6 +131,19 @@ document.getElementById("app").innerHTML = `
     ${TRIP.flights.map(f => `
       <div class="flight">
         <div class="tag">${esc(f.label)} · ${esc(f.date)} ${esc(f.airline)} ${esc(f.flightNo)}</div>
+        <div class="route">
+          <div>${esc(f.fromTime)}<small>${esc(f.from)}</small></div><span>→</span>
+          <div>${esc(f.toTime)}<small>${esc(f.to)}</small></div>
+        </div>
+      </div>`).join("")}
+    ${TRIP.flightPrice ? `<div class="note">💳 ${esc(TRIP.flightPrice)}</div>` : ""}
+  </section>
+
+  <section>
+    <h2>🚇 기차</h2>
+    ${TRIP.trains.map(f => `
+      <div class="trains">
+        <div class="tag">${esc(f.date)} · ${esc(f.carriage)} ${esc(f.seat)}}</div>
         <div class="route">
           <div>${esc(f.fromTime)}<small>${esc(f.from)}</small></div><span>→</span>
           <div>${esc(f.toTime)}<small>${esc(f.to)}</small></div>

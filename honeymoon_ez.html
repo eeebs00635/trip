@@ -74,7 +74,7 @@ const TRIP = {
 
     trains: [
     { date: "2/1", carriage: "2", seat: "6A, 6B",
-      from: "산츠역", fromTime: "08:45", to: "세비아역", toTime: "15:04" },
+      from: "산츠역", fromTime: "08:45", to: "세비아산타후스타역", toTime: "15:04" },
   ],
 
   hotels: [
@@ -143,7 +143,7 @@ document.getElementById("app").innerHTML = `
     <h2>🚇 기차</h2>
     ${TRIP.trains.map(f => `
       <div class="trains">
-        <div class="tag">${esc(f.date)} · ${esc(f.carriage)} ${esc(f.seat)}}</div>
+        <div class="tag">${esc(f.date)} · ${esc(f.carriage)} ${esc(f.seat)}</div>
         <div class="route">
           <div>${esc(f.fromTime)}<small>${esc(f.from)}</small></div><span>→</span>
           <div>${esc(f.toTime)}<small>${esc(f.to)}</small></div>

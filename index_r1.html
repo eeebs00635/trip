@@ -10,70 +10,189 @@
 <meta name="apple-mobile-web-app-title" content="여행을떠나요">
 <meta name="theme-color" content="#f6f4ef">
 <title>여행 동선</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-  :root { --bg:#f6f4ef; --card:#fff; --ink:#222; --sub:#777; --line:#e6e2d9; --accent:#d9534f; }
+  /* 📓 여행 노트 스타일 (모눈종이) — 폰트: Do Hyeon · Gaegu · Nanum Pen Script (모두 무료, OFL) */
+  :root { --paper:#fbfbf8; --paper2:#f1f0ec; --ink:#2b2b2b; --sub:#7a7a7a; --pen:#6f7fd6; --pen-d:#3d4a8a; --pen-l:#dfe4fb;
+          --grid:#e3e6ef; --line:#e3e6ef; --sky:#eef1fe; --yel-s:#fff7cf; --blue:#6f7fd6; --blue-d:#3d4a8a; --yel:#ffe08a; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; }
-  main { max-width:760px; margin:0 auto; padding:20px 16px 40px; }
-  header { text-align:center; margin-bottom:12px; }
-  h1 { margin:0; font-size:1.5rem; }
-  header a { display:block; text-align:center; padding:12px; margin-top:12px; border-radius:12px; background:var(--ink); color:#fff; text-decoration:none; font-weight:600; }
+  body { margin:0; overflow-x:hidden; color:var(--ink); font-family:"Gaegu","Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-size:18px; line-height:1.5;
+         background-color:var(--paper);
+         background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+         background-size:22px 22px; }
+  main { max-width:760px; margin:0 auto; padding:0 0 0; }
+
+  /* 머리말: 연보라 붓 칠 띠 + 파란 날짜 (여름의 일본 스타일) */
+  .hero { position:relative; margin:0 0 40px; padding:22px 14px 4px; }
+  .hero:has(.polaroid:not([hidden])) { min-height:270px; }   /* 사진이 보일 때만 자리 확보 */
+  .hero-top { display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 12px; }
+  .hero h1 { margin:0; font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:2.15rem; line-height:1.5; letter-spacing:-1px; }
+  .hero h1 span { padding:2px 18px 4px 14px; background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M3 11 L22 6 L64 9 L112 4 L170 8 L232 5 L297 10 L293 23 L299 37 L294 53 L241 56 L182 51 L121 57 L62 52 L9 56 L13 41 L2 28 Z' fill='%23c9cff5'/%3E%3Cpath d='M14 18 L120 15 L210 19 L284 16' stroke='%23dde1fa' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M20 46 L140 43 L260 47' stroke='%23b8c0f2' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+                   -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .hero .dates { color:var(--pen); font-weight:700; font-size:1.1rem; padding-bottom:8px; }
+  .hero .script, .hero .back, .hero .dates { max-width:calc(100% - 132px); }
+  .hero .script { display:block; margin-top:14px; font-family:"Nanum Pen Script",cursive; font-size:1.9rem; color:#555; line-height:1.1; }
+  .hero .back { display:block; width:fit-content; margin-top:10px; padding:2px 14px; color:var(--pen); text-decoration:none; font-family:"Nanum Pen Script",cursive; font-size:1.4rem; line-height:1.5; white-space:nowrap;
+                border:2px solid var(--pen); border-radius:14px 20px 16px 18px; background:#ffffffcc; transform:rotate(-1deg); }
+  /* 폴라로이드 사진 */
+  .polaroid { position:absolute; right:12px; top:92px; width:114px; margin:0; padding:7px 7px 6px; background:#fff; box-shadow:0 3px 8px #0002; transform:rotate(5deg); }
+  .polaroid::before { content:""; position:absolute; left:38px; top:-10px; width:52px; height:18px; background:#dfe4fbcc; transform:rotate(-4deg); }
+  .polaroid img { display:block; width:100%; height:84px; object-fit:cover; background:#dfe4fb; }
+  .polaroid figcaption { font-family:"Nanum Pen Script",cursive; font-size:1.1rem; text-align:center; line-height:1.2; color:#444; }
+  .polaroid .credit { display:block; font-family:sans-serif; font-size:.5rem; line-height:1.3; color:#999; text-align:center; }
+  .polaroid .credit a { color:inherit; }
+
+  /* 노트 구역 */
+  .card { position:relative; margin:0 14px 26px; padding:0; background:transparent; border:0; }
+  .card > h2 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0 0 8px; padding:0 110px 0 0; min-height:40px;
+               font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:1.5rem; color:var(--ink); background:none; }
+  .card > h2 .t { color:var(--ink); font-weight:400; background:linear-gradient(transparent 55%, var(--pen-l) 55%); padding:0 4px; }
+  .card > h2 small { flex-basis:100%; font-family:"Nanum Pen Script",cursive; font-size:1.35rem; color:var(--pen); }
+  .no { display:inline-grid; place-items:center; flex:none; width:28px; height:28px; border:2px solid var(--pen); border-radius:50%; color:var(--pen); font-family:"Do Hyeon",sans-serif; font-size:1rem; line-height:1; }
+  .doodle { position:absolute; right:4px; top:-10px; pointer-events:none; }
+  .doodle.sagrada { width:62px; top:-30px; } .doodle.tram { width:104px; top:-14px; } .doodle.paella { width:104px; top:-6px; }
+
+  /* 버튼: 펜으로 그린 손글씨 박스 */
   .tabs, .controls, .legend { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:10px 0; }
-  button { border:1px solid var(--line); background:var(--card); padding:6px 12px; border-radius:999px; font:inherit; cursor:pointer; }
-  button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
-  #play { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; }
-  #share { background:#fee500; border-color:#fee500; color:#191919; font-weight:700; }
+  button { border:2px solid var(--pen); background:#fff; color:var(--pen-d); padding:2px 12px; border-radius:12px 16px 12px 14px; font:inherit; font-weight:700; cursor:pointer; }
+  button.on { background:var(--pen); color:#fff; }
+  #play { background:var(--pen); color:#fff; }
+  #share { background:#fee500; border-color:#d9c300; color:#191919; }
+  #edit { background:var(--pen-d); border-color:var(--pen-d); color:#fff; }
+  #map { height:29vh; min-height:170px; border:2px solid var(--pen); border-radius:10px; box-shadow:4px 4px 0 var(--pen-l); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
+  .stats div { background:#fff; border:1.8px dashed #b8c1ee; border-radius:10px; padding:6px; text-align:center; }
+  .stats b { display:block; font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:1.4rem; color:var(--pen-d); } .stats small { color:var(--sub); }
+  .legend span { font-size:.95rem; color:var(--sub); display:flex; align-items:center; gap:4px; }
+  .legend i { width:18px; height:4px; border-radius:2px; display:inline-block; }
+
+  /* ③ 타임라인 (1일 → 점 → 장소 → 메모) */
+  .day-h { display:flex; align-items:baseline; gap:8px; margin:16px 0 4px; }
+  .day-h b { font-family:"Nanum Pen Script",cursive; font-weight:400; font-size:2rem; color:var(--pen); line-height:1; }
+  .day-h span { font-family:"Gaegu",sans-serif; font-weight:700; color:var(--sub); }
+  ol { list-style:none; padding:0; margin:0; }
+  li { position:relative; display:grid; grid-template-columns:52px 24px 1fr; gap:0 8px; align-items:start; padding:6px 4px; border-radius:10px; cursor:pointer; }
+  li::before { content:""; position:absolute; left:calc(4px + 52px + 8px + 11px); top:0; bottom:0; width:2px; background:#c9cff3; }
+  li:first-child::before { top:16px; } li:last-child::before { bottom:calc(100% - 16px); }
+  li:hover { background:#ffffffb3; }
+  li.now { background:var(--yel-s); }
+  li .tm { font-weight:700; color:var(--pen); font-size:1rem; padding-top:2px; text-align:right; }
+  li .n { position:relative; z-index:1; width:24px; height:24px; border-radius:50%; background:#fff; border:2.2px solid var(--pen); color:var(--pen-d);
+          display:grid; place-items:center; font-family:"Do Hyeon",sans-serif; font-size:.75rem; }
+  li .bd { min-width:0; overflow-wrap:anywhere; }
+  li .bd b { font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:1.2rem; }
+  li small { display:block; color:var(--pen); font-size:1rem; }
+  li small::before { content:"• "; color:var(--pen); }
+  .t { color:var(--pen); font-weight:700; } .nt { color:var(--pen); }
+  .lnk { display:inline-block; padding:0 8px; margin:2px 0; border:1.5px solid var(--pen); border-radius:999px; background:#fff; color:var(--pen); text-decoration:none; font-weight:700; }
+  .hint { font-size:.9rem; color:var(--sub); }
+
+  /* 🍽️ 주변 맛집 */
+  .food { position:relative; z-index:1; grid-column:1 / -1; margin-top:8px; padding:10px; border-radius:10px; background:#fff; border:1.8px dashed #b8c1ee; cursor:default; font-size:1rem; }
+  .food-top { margin-bottom:8px; padding-bottom:8px; border-bottom:1.5px dashed var(--pen-l); }
+  .lnk.budget { padding:2px 14px; font-size:1.05rem; background:var(--yel-s); border-color:#d9b84a; color:#6b5200; }
+  .food-h { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-family:"Do Hyeon",sans-serif; color:var(--pen-d); margin-bottom:6px; }
+  .food-i { display:flex; justify-content:space-between; gap:8px; padding:6px 2px; border-top:1.5px dashed var(--pen-l); color:inherit; text-decoration:none; }
+  .food-i small { display:block; color:var(--sub); }
+  .food-i small::before { content:""; }
+  .food-i .dist { flex:none; align-self:center; background:var(--pen-l); color:var(--pen-d); font-weight:700; font-size:.85rem; padding:0 8px; border-radius:999px; }
+
+
+  /* ③ 찢긴 흰 종이 한 장 */
+  .card.sheet { margin:44px 0 50px; padding:22px 18px 26px;
+                 background:linear-gradient(180deg, #eae8e2 0, #fbfbf8 20px, #fbfbf8 calc(100% - 24px), #eae8e2 100%); }
+  .card.sheet::before, .card.sheet::after { content:""; position:absolute; left:0; right:0; height:36px; pointer-events:none; background-size:100% 100%; }
+  .card.sheet::before { top:-35px; background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='b' x='-5%25' y='-50%25' width='110%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23eae8e2'/%3E%3Cstop offset='1' stop-color='%23e1ded7'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='.45' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23f1efea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(0 36) scale(1 -1)'%3E%3Cpath d='M0 0 L0.0 26.7 L4.0 25.9 L8.0 21.5 L12.0 16.2 L16.0 17.9 L20.0 27.1 L24.0 23.0 L28.0 19.3 L32.0 15.3 L36.0 19.2 L40.0 15.5 L44.0 17.0 L48.0 16.8 L52.0 16.9 L56.0 15.5 L60.0 19.0 L64.0 17.5 L68.0 18.1 L72.0 18.5 L76.0 20.9 L80.0 23.8 L84.0 17.9 L88.0 14.5 L92.0 20.7 L96.0 17.5 L100.0 19.5 L104.0 17.1 L108.0 25.4 L112.0 21.3 L116.0 16.1 L120.0 14.7 L124.0 17.1 L128.0 19.3 L132.0 17.8 L136.0 15.3 L140.0 16.5 L144.0 24.1 L148.0 14.7 L152.0 15.0 L156.0 21.3 L160.0 16.7 L164.0 16.5 L168.0 24.2 L172.0 19.2 L176.0 19.0 L180.0 25.1 L184.0 20.0 L188.0 14.8 L192.0 21.4 L196.0 20.8 L200.0 20.8 L204.0 25.7 L208.0 14.9 L212.0 14.9 L216.0 17.4 L220.0 23.1 L224.0 15.8 L228.0 17.3 L232.0 15.1 L236.0 15.3 L240.0 20.9 L244.0 20.5 L248.0 14.6 L252.0 17.9 L256.0 17.1 L260.0 19.6 L264.0 16.7 L268.0 20.3 L272.0 15.3 L276.0 15.1 L280.0 20.2 L284.0 20.1 L288.0 15.1 L292.0 18.5 L296.0 14.9 L300.0 19.7 L304.0 22.7 L308.0 16.7 L312.0 18.4 L316.0 19.1 L320.0 18.5 L324.0 20.2 L328.0 21.2 L332.0 19.4 L336.0 20.2 L340.0 19.7 L344.0 16.3 L348.0 23.7 L352.0 22.1 L356.0 15.4 L360.0 20.5 L364.0 18.8 L368.0 17.5 L372.0 23.2 L376.0 20.3 L380.0 15.2 L384.0 15.7 L388.0 17.6 L392.0 25.1 L396.0 20.9 L400.0 17.5 L400 0 Z' fill='%233a3229' opacity='0.14' filter='url(%23b)'/%3E%3Cpath d='M0 0 L0.0 21.7 L4.0 20.9 L8.0 16.5 L12.0 11.2 L16.0 12.9 L20.0 22.1 L24.0 18.0 L28.0 14.3 L32.0 10.3 L36.0 14.2 L40.0 10.5 L44.0 12.0 L48.0 11.8 L52.0 11.9 L56.0 10.5 L60.0 14.0 L64.0 12.5 L68.0 13.1 L72.0 13.5 L76.0 15.9 L80.0 18.8 L84.0 12.9 L88.0 9.5 L92.0 15.7 L96.0 12.5 L100.0 14.5 L104.0 12.1 L108.0 20.4 L112.0 16.3 L116.0 11.1 L120.0 9.7 L124.0 12.1 L128.0 14.3 L132.0 12.8 L136.0 10.3 L140.0 11.5 L144.0 19.1 L148.0 9.7 L152.0 10.0 L156.0 16.3 L160.0 11.7 L164.0 11.5 L168.0 19.2 L172.0 14.2 L176.0 14.0 L180.0 20.1 L184.0 15.0 L188.0 9.8 L192.0 16.4 L196.0 15.8 L200.0 15.8 L204.0 20.7 L208.0 9.9 L212.0 9.9 L216.0 12.4 L220.0 18.1 L224.0 10.8 L228.0 12.3 L232.0 10.1 L236.0 10.3 L240.0 15.9 L244.0 15.5 L248.0 9.6 L252.0 12.9 L256.0 12.1 L260.0 14.6 L264.0 11.7 L268.0 15.3 L272.0 10.3 L276.0 10.1 L280.0 15.2 L284.0 15.1 L288.0 10.1 L292.0 13.5 L296.0 9.9 L300.0 14.7 L304.0 17.7 L308.0 11.7 L312.0 13.4 L316.0 14.1 L320.0 13.5 L324.0 15.2 L328.0 16.2 L332.0 14.4 L336.0 15.2 L340.0 14.7 L344.0 11.3 L348.0 18.7 L352.0 17.1 L356.0 10.4 L360.0 15.5 L364.0 13.8 L368.0 12.5 L372.0 18.2 L376.0 15.3 L380.0 10.2 L384.0 10.7 L388.0 12.6 L392.0 20.1 L396.0 15.9 L400.0 12.5 L400 0 Z' fill='url(%23w)'/%3E%3Cpath d='M0.0 21.7 L4.0 20.9 L8.0 16.5 L12.0 11.2 L16.0 12.9 L20.0 22.1 L24.0 18.0 L28.0 14.3 L32.0 10.3 L36.0 14.2 L40.0 10.5 L44.0 12.0 L48.0 11.8 L52.0 11.9 L56.0 10.5 L60.0 14.0 L64.0 12.5 L68.0 13.1 L72.0 13.5 L76.0 15.9 L80.0 18.8 L84.0 12.9 L88.0 9.5 L92.0 15.7 L96.0 12.5 L100.0 14.5 L104.0 12.1 L108.0 20.4 L112.0 16.3 L116.0 11.1 L120.0 9.7 L124.0 12.1 L128.0 14.3 L132.0 12.8 L136.0 10.3 L140.0 11.5 L144.0 19.1 L148.0 9.7 L152.0 10.0 L156.0 16.3 L160.0 11.7 L164.0 11.5 L168.0 19.2 L172.0 14.2 L176.0 14.0 L180.0 20.1 L184.0 15.0 L188.0 9.8 L192.0 16.4 L196.0 15.8 L200.0 15.8 L204.0 20.7 L208.0 9.9 L212.0 9.9 L216.0 12.4 L220.0 18.1 L224.0 10.8 L228.0 12.3 L232.0 10.1 L236.0 10.3 L240.0 15.9 L244.0 15.5 L248.0 9.6 L252.0 12.9 L256.0 12.1 L260.0 14.6 L264.0 11.7 L268.0 15.3 L272.0 10.3 L276.0 10.1 L280.0 15.2 L284.0 15.1 L288.0 10.1 L292.0 13.5 L296.0 9.9 L300.0 14.7 L304.0 17.7 L308.0 11.7 L312.0 13.4 L316.0 14.1 L320.0 13.5 L324.0 15.2 L328.0 16.2 L332.0 14.4 L336.0 15.2 L340.0 14.7 L344.0 11.3 L348.0 18.7 L352.0 17.1 L356.0 10.4 L360.0 15.5 L364.0 13.8 L368.0 12.5 L372.0 18.2 L376.0 15.3 L380.0 10.2 L384.0 10.7 L388.0 12.6 L392.0 20.1 L396.0 15.9 L400.0 12.5' fill='none' stroke='%23cfcbc3' stroke-width='.9'/%3E%3Cpath d='M0 0 L0.0 7.3 L5.0 6.2 L10.0 6.5 L15.0 7.6 L20.0 3.8 L25.0 3.7 L30.0 5.9 L35.0 5.5 L40.0 4.9 L45.0 6.3 L50.0 7.3 L55.0 5.3 L60.0 8.4 L65.0 7.7 L70.0 5.5 L75.0 7.7 L80.0 3.7 L85.0 4.0 L90.0 8.0 L95.0 7.5 L100.0 6.9 L105.0 6.6 L110.0 9.7 L115.0 6.4 L120.0 5.4 L125.0 3.6 L130.0 5.4 L135.0 7.0 L140.0 8.4 L145.0 8.1 L150.0 6.9 L155.0 7.5 L160.0 6.5 L165.0 6.1 L170.0 3.9 L175.0 5.3 L180.0 7.3 L185.0 5.0 L190.0 4.9 L195.0 3.9 L200.0 6.8 L205.0 8.0 L210.0 7.7 L215.0 6.6 L220.0 6.1 L225.0 4.7 L230.0 6.2 L235.0 3.5 L240.0 4.4 L245.0 8.0 L250.0 6.6 L255.0 4.0 L260.0 6.3 L265.0 5.4 L270.0 4.6 L275.0 4.8 L280.0 8.0 L285.0 6.7 L290.0 9.1 L295.0 7.7 L300.0 7.1 L305.0 5.6 L310.0 8.0 L315.0 4.9 L320.0 8.3 L325.0 3.7 L330.0 6.3 L335.0 4.4 L340.0 6.5 L345.0 7.0 L350.0 3.8 L355.0 7.7 L360.0 5.1 L365.0 6.7 L370.0 4.6 L375.0 7.7 L380.0 4.0 L385.0 4.3 L390.0 4.3 L395.0 4.0 L400.0 7.2 L400 0 Z' fill='url(%23g)'/%3E%3Cpath d='M0.0 7.3 L5.0 6.2 L10.0 6.5 L15.0 7.6 L20.0 3.8 L25.0 3.7 L30.0 5.9 L35.0 5.5 L40.0 4.9 L45.0 6.3 L50.0 7.3 L55.0 5.3 L60.0 8.4 L65.0 7.7 L70.0 5.5 L75.0 7.7 L80.0 3.7 L85.0 4.0 L90.0 8.0 L95.0 7.5 L100.0 6.9 L105.0 6.6 L110.0 9.7 L115.0 6.4 L120.0 5.4 L125.0 3.6 L130.0 5.4 L135.0 7.0 L140.0 8.4 L145.0 8.1 L150.0 6.9 L155.0 7.5 L160.0 6.5 L165.0 6.1 L170.0 3.9 L175.0 5.3 L180.0 7.3 L185.0 5.0 L190.0 4.9 L195.0 3.9 L200.0 6.8 L205.0 8.0 L210.0 7.7 L215.0 6.6 L220.0 6.1 L225.0 4.7 L230.0 6.2 L235.0 3.5 L240.0 4.4 L245.0 8.0 L250.0 6.6 L255.0 4.0 L260.0 6.3 L265.0 5.4 L270.0 4.6 L275.0 4.8 L280.0 8.0 L285.0 6.7 L290.0 9.1 L295.0 7.7 L300.0 7.1 L305.0 5.6 L310.0 8.0 L315.0 4.9 L320.0 8.3 L325.0 3.7 L330.0 6.3 L335.0 4.4 L340.0 6.5 L345.0 7.0 L350.0 3.8 L355.0 7.7 L360.0 5.1 L365.0 6.7 L370.0 4.6 L375.0 7.7 L380.0 4.0 L385.0 4.3 L390.0 4.3 L395.0 4.0 L400.0 7.2' fill='none' stroke='%23dcd9d2' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"); }
+  .card.sheet::after { bottom:-35px; background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='b' x='-5%25' y='-50%25' width='110%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23eae8e2'/%3E%3Cstop offset='1' stop-color='%23e1ded7'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='.45' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23f1efea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%3E%3Cpath d='M0 0 L0.0 18.9 L4.0 20.1 L8.0 19.7 L12.0 14.7 L16.0 21.1 L20.0 26.6 L24.0 16.2 L28.0 23.1 L32.0 16.5 L36.0 27.3 L40.0 15.5 L44.0 23.2 L48.0 16.0 L52.0 21.4 L56.0 16.5 L60.0 18.3 L64.0 15.9 L68.0 19.3 L72.0 20.8 L76.0 21.2 L80.0 15.0 L84.0 25.5 L88.0 16.9 L92.0 20.2 L96.0 16.7 L100.0 27.7 L104.0 14.7 L108.0 27.8 L112.0 17.1 L116.0 19.0 L120.0 28.4 L124.0 21.0 L128.0 16.9 L132.0 18.2 L136.0 15.3 L140.0 20.1 L144.0 14.8 L148.0 15.1 L152.0 18.8 L156.0 16.9 L160.0 18.3 L164.0 20.6 L168.0 15.5 L172.0 25.2 L176.0 21.4 L180.0 17.3 L184.0 18.7 L188.0 17.7 L192.0 14.9 L196.0 14.7 L200.0 27.5 L204.0 21.1 L208.0 25.6 L212.0 15.5 L216.0 16.6 L220.0 21.5 L224.0 21.3 L228.0 17.9 L232.0 17.9 L236.0 22.7 L240.0 21.4 L244.0 18.9 L248.0 21.7 L252.0 20.0 L256.0 17.0 L260.0 19.9 L264.0 19.1 L268.0 17.0 L272.0 16.5 L276.0 19.9 L280.0 16.6 L284.0 19.0 L288.0 14.6 L292.0 16.3 L296.0 17.7 L300.0 19.0 L304.0 16.9 L308.0 19.7 L312.0 17.0 L316.0 20.6 L320.0 21.3 L324.0 18.1 L328.0 15.7 L332.0 21.1 L336.0 19.3 L340.0 26.9 L344.0 18.6 L348.0 17.4 L352.0 19.9 L356.0 23.8 L360.0 17.6 L364.0 16.0 L368.0 24.7 L372.0 20.2 L376.0 21.2 L380.0 14.7 L384.0 17.2 L388.0 18.6 L392.0 26.3 L396.0 16.4 L400.0 15.3 L400 0 Z' fill='%233a3229' opacity='0.28' filter='url(%23b)'/%3E%3Cpath d='M0 0 L0.0 13.9 L4.0 15.1 L8.0 14.7 L12.0 9.7 L16.0 16.1 L20.0 21.6 L24.0 11.2 L28.0 18.1 L32.0 11.5 L36.0 22.3 L40.0 10.5 L44.0 18.2 L48.0 11.0 L52.0 16.4 L56.0 11.5 L60.0 13.3 L64.0 10.9 L68.0 14.3 L72.0 15.8 L76.0 16.2 L80.0 10.0 L84.0 20.5 L88.0 11.9 L92.0 15.2 L96.0 11.7 L100.0 22.7 L104.0 9.7 L108.0 22.8 L112.0 12.1 L116.0 14.0 L120.0 23.4 L124.0 16.0 L128.0 11.9 L132.0 13.2 L136.0 10.3 L140.0 15.1 L144.0 9.8 L148.0 10.1 L152.0 13.8 L156.0 11.9 L160.0 13.3 L164.0 15.6 L168.0 10.5 L172.0 20.2 L176.0 16.4 L180.0 12.3 L184.0 13.7 L188.0 12.7 L192.0 9.9 L196.0 9.7 L200.0 22.5 L204.0 16.1 L208.0 20.6 L212.0 10.5 L216.0 11.6 L220.0 16.5 L224.0 16.3 L228.0 12.9 L232.0 12.9 L236.0 17.7 L240.0 16.4 L244.0 13.9 L248.0 16.7 L252.0 15.0 L256.0 12.0 L260.0 14.9 L264.0 14.1 L268.0 12.0 L272.0 11.5 L276.0 14.9 L280.0 11.6 L284.0 14.0 L288.0 9.6 L292.0 11.3 L296.0 12.7 L300.0 14.0 L304.0 11.9 L308.0 14.7 L312.0 12.0 L316.0 15.6 L320.0 16.3 L324.0 13.1 L328.0 10.7 L332.0 16.1 L336.0 14.3 L340.0 21.9 L344.0 13.6 L348.0 12.4 L352.0 14.9 L356.0 18.8 L360.0 12.6 L364.0 11.0 L368.0 19.7 L372.0 15.2 L376.0 16.2 L380.0 9.7 L384.0 12.2 L388.0 13.6 L392.0 21.3 L396.0 11.4 L400.0 10.3 L400 0 Z' fill='url(%23w)'/%3E%3Cpath d='M0.0 13.9 L4.0 15.1 L8.0 14.7 L12.0 9.7 L16.0 16.1 L20.0 21.6 L24.0 11.2 L28.0 18.1 L32.0 11.5 L36.0 22.3 L40.0 10.5 L44.0 18.2 L48.0 11.0 L52.0 16.4 L56.0 11.5 L60.0 13.3 L64.0 10.9 L68.0 14.3 L72.0 15.8 L76.0 16.2 L80.0 10.0 L84.0 20.5 L88.0 11.9 L92.0 15.2 L96.0 11.7 L100.0 22.7 L104.0 9.7 L108.0 22.8 L112.0 12.1 L116.0 14.0 L120.0 23.4 L124.0 16.0 L128.0 11.9 L132.0 13.2 L136.0 10.3 L140.0 15.1 L144.0 9.8 L148.0 10.1 L152.0 13.8 L156.0 11.9 L160.0 13.3 L164.0 15.6 L168.0 10.5 L172.0 20.2 L176.0 16.4 L180.0 12.3 L184.0 13.7 L188.0 12.7 L192.0 9.9 L196.0 9.7 L200.0 22.5 L204.0 16.1 L208.0 20.6 L212.0 10.5 L216.0 11.6 L220.0 16.5 L224.0 16.3 L228.0 12.9 L232.0 12.9 L236.0 17.7 L240.0 16.4 L244.0 13.9 L248.0 16.7 L252.0 15.0 L256.0 12.0 L260.0 14.9 L264.0 14.1 L268.0 12.0 L272.0 11.5 L276.0 14.9 L280.0 11.6 L284.0 14.0 L288.0 9.6 L292.0 11.3 L296.0 12.7 L300.0 14.0 L304.0 11.9 L308.0 14.7 L312.0 12.0 L316.0 15.6 L320.0 16.3 L324.0 13.1 L328.0 10.7 L332.0 16.1 L336.0 14.3 L340.0 21.9 L344.0 13.6 L348.0 12.4 L352.0 14.9 L356.0 18.8 L360.0 12.6 L364.0 11.0 L368.0 19.7 L372.0 15.2 L376.0 16.2 L380.0 9.7 L384.0 12.2 L388.0 13.6 L392.0 21.3 L396.0 11.4 L400.0 10.3' fill='none' stroke='%23cfcbc3' stroke-width='.9'/%3E%3Cpath d='M0 0 L0.0 10.0 L5.0 4.0 L10.0 5.2 L15.0 8.3 L20.0 5.6 L25.0 6.7 L30.0 4.2 L35.0 6.3 L40.0 8.3 L45.0 5.3 L50.0 3.5 L55.0 6.3 L60.0 4.2 L65.0 8.0 L70.0 5.7 L75.0 5.0 L80.0 5.4 L85.0 8.1 L90.0 4.8 L95.0 6.0 L100.0 5.1 L105.0 6.0 L110.0 5.9 L115.0 6.6 L120.0 5.0 L125.0 12.0 L130.0 4.9 L135.0 7.4 L140.0 4.8 L145.0 8.4 L150.0 6.5 L155.0 6.7 L160.0 7.2 L165.0 7.3 L170.0 6.2 L175.0 5.0 L180.0 5.8 L185.0 7.2 L190.0 3.7 L195.0 5.8 L200.0 7.9 L205.0 3.6 L210.0 5.6 L215.0 7.0 L220.0 5.9 L225.0 5.4 L230.0 7.8 L235.0 5.0 L240.0 3.8 L245.0 7.0 L250.0 4.9 L255.0 8.1 L260.0 5.9 L265.0 6.0 L270.0 4.3 L275.0 10.9 L280.0 7.6 L285.0 11.8 L290.0 8.4 L295.0 12.5 L300.0 4.6 L305.0 8.3 L310.0 4.2 L315.0 8.1 L320.0 6.6 L325.0 4.3 L330.0 3.7 L335.0 5.4 L340.0 3.8 L345.0 7.2 L350.0 4.2 L355.0 5.1 L360.0 5.9 L365.0 10.3 L370.0 4.3 L375.0 6.0 L380.0 6.3 L385.0 4.8 L390.0 4.8 L395.0 6.1 L400.0 4.7 L400 0 Z' fill='url(%23g)'/%3E%3Cpath d='M0.0 10.0 L5.0 4.0 L10.0 5.2 L15.0 8.3 L20.0 5.6 L25.0 6.7 L30.0 4.2 L35.0 6.3 L40.0 8.3 L45.0 5.3 L50.0 3.5 L55.0 6.3 L60.0 4.2 L65.0 8.0 L70.0 5.7 L75.0 5.0 L80.0 5.4 L85.0 8.1 L90.0 4.8 L95.0 6.0 L100.0 5.1 L105.0 6.0 L110.0 5.9 L115.0 6.6 L120.0 5.0 L125.0 12.0 L130.0 4.9 L135.0 7.4 L140.0 4.8 L145.0 8.4 L150.0 6.5 L155.0 6.7 L160.0 7.2 L165.0 7.3 L170.0 6.2 L175.0 5.0 L180.0 5.8 L185.0 7.2 L190.0 3.7 L195.0 5.8 L200.0 7.9 L205.0 3.6 L210.0 5.6 L215.0 7.0 L220.0 5.9 L225.0 5.4 L230.0 7.8 L235.0 5.0 L240.0 3.8 L245.0 7.0 L250.0 4.9 L255.0 8.1 L260.0 5.9 L265.0 6.0 L270.0 4.3 L275.0 10.9 L280.0 7.6 L285.0 11.8 L290.0 8.4 L295.0 12.5 L300.0 4.6 L305.0 8.3 L310.0 4.2 L315.0 8.1 L320.0 6.6 L325.0 4.3 L330.0 3.7 L335.0 5.4 L340.0 3.8 L345.0 7.2 L350.0 4.2 L355.0 5.1 L360.0 5.9 L365.0 10.3 L370.0 4.3 L375.0 6.0 L380.0 6.3 L385.0 4.8 L390.0 4.8 L395.0 6.1 L400.0 4.7' fill='none' stroke='%23dcd9d2' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"); }
+  .card.sheet .doodle.paella { right:14px; top:12px; }
+  /* 타임라인: 점선 세로줄 + 연보라 동그라미 */
+  .sheet li::before { background:none; border-left:2px dotted #aab3ef; width:0; }
+  .sheet li .n { background:#c3cbf5; border:0; color:#2f3a7a; box-shadow:0 0 0 4px #fbfbf8; }
+  .sheet .day-h b { color:#8e99e3; }
+  .sheet li .bd b { color:#2b2b2b; }
+  .pin { background:var(--pen); color:#fff; border:2px solid #fff; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:700; box-shadow:0 1px 4px #0005; }
+  .mover { background:var(--yel); border:3px solid var(--pen); border-radius:50%; box-shadow:0 0 0 4px #ffe08a99; }
+
+  /* 맨 아래: 찢어진 종이 + 스페인·포르투갈 지도 */
+  .tripmap { position:relative; margin:30px 0 0; padding:34px 16px 40px; background:var(--paper2);
+             background-image:radial-gradient(#00000008 1px, transparent 1px); background-size:4px 4px; clip-path:polygon(0.00% 13px, 3.85% 16px, 7.69% 4px, 11.54% 13px, 15.38% 0px, 19.23% 13px, 23.08% 0px, 26.92% 0px, 30.77% 0px, 34.62% 4px, 38.46% 4px, 42.31% 13px, 46.15% 0px, 50.00% 10px, 53.85% 7px, 57.69% 10px, 61.54% 13px, 65.38% 4px, 69.23% 13px, 73.08% 4px, 76.92% 16px, 80.77% 7px, 84.62% 10px, 88.46% 0px, 92.31% 16px, 96.15% 0px, 100.00% 10px, 100% 100%, 0 100%); }
+  .tripmap h3 { margin:0 0 4px 4px; font-family:"Nanum Pen Script",cursive; font-weight:400; font-size:1.9rem; color:var(--pen-d); }
+  .tripmap .iberia { display:block; width:100%; max-width:460px; height:auto; margin:0 auto; }
+  .stamp2 { position:absolute; right:14px; bottom:22px; width:150px; padding:6px 4px; text-align:center; color:#7c86c8; font-family:"Do Hyeon",sans-serif;
+            border:2.5px solid #7c86c8; border-radius:8px; outline:1.5px solid #7c86c8; outline-offset:-6px; transform:rotate(6deg); opacity:.8; line-height:1.2; background:#f1f0ecaa; }
+  .stamp2 b { display:block; font-weight:400; font-size:.85rem; white-space:nowrap; } .stamp2 span { display:block; font-size:.7rem; letter-spacing:2px; } .stamp2 small { display:block; font-size:.65rem; }
+
+  /* 맛집 목록 버튼(직접 입력용) */
+  #food-btn { display:block; width:100%; margin:10px 0; padding:8px; background:var(--yel-s); }
+  #food-btn small { display:block; font-weight:400; }
+  #food-list { margin-bottom:10px; }
+  #food-list a { display:flex; justify-content:space-between; gap:8px; background:#fff; border:1.8px dashed #b8c1ee; border-radius:10px; padding:8px 12px; margin-bottom:6px; color:inherit; text-decoration:none; }
+  #food-list a small { color:var(--sub); }
+  #food-list a span:last-child { color:var(--pen); white-space:nowrap; font-size:.9rem; }
+
   /* ✏️ 편집 화면 */
-  #edit { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:700; }
-  .ed input, .ed select { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .ed input, .ed select { width:100%; padding:6px 8px; border:1.8px solid #c9cff3; border-radius:8px; font:inherit; background:#fff; }
   .ed-day { margin-bottom:18px; }
   .ed-dayhead { display:grid; grid-template-columns:1fr 1fr auto; gap:6px; margin:16px 0 8px; }
-  .ed-stop { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; display:grid; gap:6px; }
+  .ed-stop { background:#ffffffd9; border:1.8px dashed #c9cff3; border-radius:10px; padding:10px; margin-bottom:8px; display:grid; gap:6px; }
   .ed-row { display:grid; grid-template-columns:90px 1fr; gap:6px; }
   .ed-btns { display:flex; gap:6px; justify-content:flex-end; }
   .ed-add { width:100%; border-style:dashed; }
   .ed-coord { display:grid; grid-template-columns:1fr auto auto; gap:6px; }
   .ed-coord button { white-space:nowrap; }
-  .ed-results button { display:block; width:100%; text-align:left; border-radius:8px; margin-top:4px; font-size:.85rem; }
+  .ed-results button { display:block; width:100%; text-align:left; border-radius:8px; margin-top:4px; font-size:.95rem; }
   .ed-results small { color:var(--sub); }
   .bad { border-color:#d62828 !important; background:#fff5f5 !important; }
-  #edbar { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px; background:var(--bg); border-top:1px solid var(--line); z-index:1000; }
-  #edbar .save { background:#16a34a; border-color:#16a34a; color:#fff; font-weight:700; }
-  #edmsg { width:100%; text-align:center; font-size:.85rem; color:var(--sub); }
-  #food-btn { display:block; width:100%; margin:10px 0; padding:12px; border-radius:12px; background:#c2410c; color:#fff; border:0; font-weight:700; }
-  #food-btn small { display:block; font-weight:400; }
-  #food-list { margin-bottom:10px; }
-  #food-list a { display:flex; justify-content:space-between; gap:8px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:6px; color:inherit; text-decoration:none; }
-  #food-list a small { color:var(--sub); }
-  #food-list a span:last-child { color:#c2410c; white-space:nowrap; font-size:.85rem; }
-  #map { height:29vh; min-height:170px; border-radius:14px; border:1px solid var(--line); }
-  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:12px 0; }
-  .stats div { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
-  .stats b { display:block; font-size:1.2rem; } .stats small { color:var(--sub); }
-  .legend span { font-size:.85rem; color:var(--sub); display:flex; align-items:center; gap:4px; }
-  .legend i { width:18px; height:4px; border-radius:2px; display:inline-block; }
-  ol { list-style:none; padding:0; margin:0; }
-  li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; cursor:pointer; display:flex; gap:10px; }
-  li.now { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent) inset; }
-  li .n { flex:none; width:26px; height:26px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font-size:.8rem; font-weight:700; }
-  li small { color:var(--sub); display:block; }
-  .t { color:#d62828; font-weight:700; } .nt { color:#1d4ed8; }
-  li > div { min-width:0; overflow-wrap:anywhere; }
-  .lnk { display:inline-block; padding:1px 8px; margin:2px 0; border-radius:999px; background:#e0ecff; color:#1d4ed8; text-decoration:none; font-weight:600; }
-  .day-h { margin:16px 0 8px; font-weight:700; }
-  .pin { background:var(--ink); color:#fff; border:2px solid #fff; border-radius:50%; display:grid; place-items:center; font-size:11px; font-weight:700; box-shadow:0 1px 4px #0005; }
-  .mover { background:var(--accent); border:3px solid #fff; border-radius:50%; box-shadow:0 0 0 4px #d9534f55; }
+  #edbar { position:sticky; bottom:0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; padding:10px; background:#fbfbf8ee; border-top:2px dashed var(--pen-l); z-index:1000; }
+  #edbar .save { background:var(--pen); color:#fff; }
+  #edmsg { width:100%; text-align:center; font-size:1rem; color:var(--sub); }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <h1 id="title"></h1>
-    <a href="honeymoon_ez.html">📋 여행 준비 페이지 보기</a>
+  <header class="hero">
+    <div class="hero-top">
+      <h1><span id="title"></span></h1>
+      <span class="dates" id="hero-dates"></span>
+    </div>
+    <span class="script">일자별 이동 동선 ✈</span>
+    <a class="back" href="honeymoon_ez.html">📋 준비 페이지 보기 click →</a>
+    <a class="back" href="budget.html">💰 가계부 보기 click →</a>
+    <figure class="polaroid">
+      <!-- 사진: 저장소의 seville.jpg → 없으면 위키미디어 → 둘 다 안 되면 폴라로이드 숨김 -->
+      <img src="seville.jpg" alt="세비야 스페인 광장"
+           data-alt="https://commons.wikimedia.org/wiki/Special:FilePath/Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg?width=330"
+           onerror="if (this.dataset.alt) { this.src = this.dataset.alt; this.dataset.alt = ''; } else { this.closest('figure').hidden = true; }">
+      <figcaption>세비야 · 스페인 광장</figcaption>
+      <small class="credit">사진: <a href="https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a_(Sevilla)_-_01.jpg" target="_blank" rel="noopener">Carlos Delgado</a>,
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" target="_blank" rel="noopener">CC BY-SA 4.0</a></small>
+    </figure>
   </header>
-  <div class="tabs" id="tabs"></div>
+  <section class="card">
+    <h2><span class="no">1</span> <span class="t">날짜 선택</span></h2>
+    <svg class="doodle sagrada" viewBox="0 0 92 132" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<g fill="none" stroke="#6f7fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M16 122 V62 Q21 24 26 62 V122"/><path d="M31 122 V52 Q37 8 43 52 V122"/><path d="M49 122 V52 Q55 8 61 52 V122"/><path d="M66 122 V62 Q71 24 76 62 V122"/>
+<circle cx="21" cy="20" r="3.2"/><circle cx="37" cy="5.5" r="3.5"/><circle cx="55" cy="5.5" r="3.5"/><circle cx="71" cy="20" r="3.2"/>
+<path d="M19 74 h4 M19 86 h4 M34 66 h6 M34 80 h6 M52 66 h6 M52 80 h6 M69 74 h4 M69 86 h4"/>
+<path d="M8 122 H84"/><path d="M33 122 V104 Q46 88 59 104 V122"/><path d="M46 96 V122"/>
+</g></svg>
+    <div class="tabs" id="tabs"></div>
+  </section>
+  <section class="card">
+    <h2><span class="no">2</span> <span class="t">동선 지도</span></h2>
+    <svg class="doodle tram" viewBox="0 0 126 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<g fill="none" stroke="#6f7fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M52 6 L64 18 M64 18 L76 6"/><path d="M40 20 H88"/>
+<rect x="14" y="22" width="98" height="44" rx="8" fill="#fff6d0"/>
+<path d="M14 36 H112"/><rect x="22" y="40" width="14" height="12" rx="2"/><rect x="42" y="40" width="14" height="12" rx="2"/><rect x="70" y="40" width="14" height="12" rx="2"/><rect x="90" y="40" width="14" height="12" rx="2"/>
+<path d="M60 38 V64 M66 38 V64"/><circle cx="34" cy="70" r="6" fill="#fff"/><circle cx="92" cy="70" r="6" fill="#fff"/>
+<path d="M2 78 H124" stroke-dasharray="7 5"/>
+</g><text x="63" y="32" text-anchor="middle" font-family="Gaegu, sans-serif" font-weight="700" font-size="10" fill="#6f7fd6">PORTO</text></svg>
   <button id="food-btn"></button>
   <div id="food-list" hidden></div>
   <div id="map"></div>
@@ -90,7 +209,33 @@
     <div><b id="s-time">0</b><small>도보 시간</small></div>
   </div>
   <div class="legend" id="legend"></div>
-  <div id="list"></div>
+  </section>
+  <section class="card sheet">
+    <h2><span class="no">3</span> <span class="t">일정 · 주변 맛집</span> <small>일정을 누르면 근처 맛집이 보여요</small></h2>
+    <svg class="doodle paella" viewBox="0 0 132 74" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<g fill="none" stroke="#6f7fd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="14" cy="40" rx="10" ry="5"/><ellipse cx="118" cy="40" rx="10" ry="5"/>
+<ellipse cx="66" cy="42" rx="50" ry="22" fill="#fff"/><ellipse cx="66" cy="40" rx="43" ry="17" fill="#fff3c2"/>
+<path d="M44 34 q6 -8 13 -2 q-3 7 -9 6" fill="#fde0d4"/><path d="M78 46 q7 -8 13 -1 q-3 7 -9 6" fill="#fde0d4"/>
+<ellipse cx="60" cy="48" rx="6" ry="3.2" fill="#6f7fd6"/><ellipse cx="88" cy="33" rx="6" ry="3.2" fill="#6f7fd6"/>
+<path d="M62 26 a10 10 0 0 1 18 0 z" fill="#ffe58a"/><path d="M71 26 V19 M66 24 l-3 -4 M76 24 l3 -4"/>
+</g><g fill="#9bcf7f"><circle cx="40" cy="44" r="2"/><circle cx="52" cy="38" r="2"/><circle cx="96" cy="44" r="2"/><circle cx="74" cy="52" r="2"/><circle cx="34" cy="38" r="2"/></g></svg>
+    <div id="list"></div>
+  </section>
+  <footer class="tripmap">
+    <h3>우리의 스페인 · 포르투갈 동선</h3>
+    <svg class="iberia" viewBox="0 0 352 252" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="스페인·포르투갈 여행 동선 지도">
+<defs><pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#c3cbf3"/></pattern></defs>
+<path d="M39.4 38.2 L68.0 18.4 L116.4 21.3 L160.4 25.5 L204.4 26.9 L244.0 46.6 L277.0 53.6 L314.4 57.9 L312.2 72.0 L292.4 86.0 L263.8 94.5 L248.4 111.4 L237.4 136.7 L248.4 156.4 L233.0 170.5 L226.4 190.2 L202.2 209.9 L191.2 212.8 L147.2 215.6 L120.8 235.3 L105.4 221.2 L81.2 201.5 L68.0 207.1 L48.2 207.1 L50.4 179.0 L41.6 159.2 L35.0 139.5 L50.4 102.9 L52.6 88.8 L48.2 66.3 Z" fill="url(#dots)" stroke="#6f7fd6" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M63.6 63.5 L107.6 77.6 L92.2 94.5 L92.2 117.0 L90.0 131.1 L83.4 156.4 L90.0 173.3 L79.0 190.2 L81.2 201.5" fill="none" stroke="#6f7fd6" stroke-width="1.6" stroke-dasharray="3 5" stroke-linecap="round"/>
+<ellipse cx="308.9" cy="133.3" rx="16" ry="9" transform="rotate(-20 308.9 133.3)" fill="url(#dots)" stroke="#6f7fd6" stroke-width="2.2"/>
+<path d="M291.7 83.5 Q202.1 111.8 112.4 196.1" fill="none" stroke="#e38b8b" stroke-width="2.2" stroke-dasharray="5 6" stroke-linecap="round"/><path d="M112.4 196.1 Q83.5 115.2 54.6 90.3" fill="none" stroke="#e38b8b" stroke-width="2.2" stroke-dasharray="5 6" stroke-linecap="round"/><path d="M54.6 90.3 Q173.2 58.9 291.7 83.5" fill="none" stroke="#e38b8b" stroke-width="2.2" stroke-dasharray="5 6" stroke-linecap="round"/><path d="M291.7 83.5 Q297.0 81.1 302.3 134.7" fill="none" stroke="#e38b8b" stroke-width="2.2" stroke-dasharray="5 6" stroke-linecap="round"/>
+<circle cx="291.7" cy="83.5" r="5" fill="#fff" stroke="#6f7fd6" stroke-width="2.5"/><text x="199.7" y="73.5" font-family="Gaegu, sans-serif" font-weight="700" font-size="17" fill="#3d4a8a">바르셀로나</text><circle cx="112.4" cy="196.1" r="5" fill="#fff" stroke="#6f7fd6" stroke-width="2.5"/><text x="106.4" y="220.1" font-family="Gaegu, sans-serif" font-weight="700" font-size="17" fill="#3d4a8a">세비야</text><circle cx="54.6" cy="90.3" r="5" fill="#fff" stroke="#6f7fd6" stroke-width="2.5"/><text x="62.6" y="80.3" font-family="Gaegu, sans-serif" font-weight="700" font-size="17" fill="#3d4a8a">포르투</text><circle cx="302.3" cy="134.7" r="5" fill="#fff" stroke="#6f7fd6" stroke-width="2.5"/><text x="312.3" y="156.7" font-family="Gaegu, sans-serif" font-weight="700" font-size="17" fill="#3d4a8a">팔마</text>
+<text x="142.8" y="125.5" font-family="Nanum Pen Script, cursive" font-size="28" fill="#8a94d8">SPAIN</text>
+<text x="60.3" y="173.3" font-family="Nanum Pen Script, cursive" font-size="17" fill="#8a94d8" transform="rotate(-75 60.3 173.3)">PORTUGAL</text>
+</svg>
+    <div class="stamp2"><b>ESPAÑA · PORTUGAL</b><span>✈ HONEYMOON ✈</span><small>2027 · 01 · 31</small></div>
+  </footer>
   <div id="edbar" hidden>
     <button class="save" id="ed-save">💾 GitHub에 저장</button>
     <button id="ed-done">✔ 편집 끝내기</button>
@@ -643,6 +788,7 @@ let editing = false;
 
 document.title = TITLE;
 document.getElementById("title").textContent = TITLE;
+if (DAYS.length) document.getElementById("hero-dates").textContent = `${DAYS[0].date} - ${DAYS[DAYS.length - 1].date}`;
 
 const map = L.map("map");
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -670,7 +816,7 @@ function draw(mapOnly) {
   let n = 0, walk = 0, listHtml = "";
 
   days.forEach(d => {
-    listHtml += `<div class="day-h">${esc(d.label)} · ${esc(d.date)}</div><ol>`;
+    listHtml += `<div class="day-h"><b>${esc(d.label)}</b><span>${esc(d.date)}</span></div><ol>`;
     const stops = d.stops.filter(okStop);
     stops.forEach((s, i) => {
       n++;
@@ -680,8 +826,10 @@ function draw(mapOnly) {
                    `<a href="https://www.google.com/maps/search/restaurants/@${s.lat},${s.lng},17z" target="_blank" rel="noopener">🍽️ 주변 맛집 보기 ↗</a>`
       ).addTo(layer);
       markers.push(m); bounds.push([s.lat, s.lng]);
-      listHtml += `<li data-k="${markers.length - 1}"><span class="n">${n}</span><div><span class="t">${esc(s.time)}</span> <b>${esc(s.name)}</b>` +
-        `<small>${s.mode && MODES[s.mode] ? MODES[s.mode].icon : ""} <span class="nt">${linkify(s.note)}</span></small></div></li>`;
+      m.stop = s; m.day = d;
+      listHtml += `<li data-k="${markers.length - 1}"><span class="tm">${esc(s.time)}</span><span class="n">${n}</span>` +
+        `<div class="bd"><b>${esc(s.name)}</b><small>${s.mode && MODES[s.mode] ? MODES[s.mode].icon : ""} <span class="nt">${linkify(s.note)}</span></small></div>` +
+        `<div class="food" hidden></div></li>`;
       if (i > 0) {
         const a = stops[i - 1], md = MODES[s.mode] || MODES.walk;
         const line = L.polyline([[a.lat, a.lng], [s.lat, s.lng]], {
@@ -699,8 +847,9 @@ function draw(mapOnly) {
     else {
       document.getElementById("list").innerHTML = listHtml;
       document.querySelectorAll("li").forEach(li => li.onclick = e => {
-        if (e.target.closest("a")) return;
+        if (e.target.closest("a") || e.target.closest(".food")) return;
         const m = markers[li.dataset.k]; map.flyTo(m.getLatLng(), 15); m.openPopup();
+        showFood(li, m.stop, m.day);
       });
     }
   }
@@ -923,6 +1072,50 @@ async function saveToGitHub(data) {
   if (!res.ok) throw new Error(`저장하지 못했어요 (${res.status})`);
   localStorage.setItem("gh-token", token);   // 저장에 성공한 토큰만 기억
   return true;
+}
+
+/* ===================== 🍽️ 일정 주변 맛집 추천 (무료 오픈스트리트맵) ===================== */
+const FOOD_RADIUS = 600;   // 검색 반경(m)
+const AMEN = { restaurant: "🍽️ 식당", cafe: "☕ 카페", fast_food: "🍔 간편식", bar: "🍷 바", pub: "🍺 펍", ice_cream: "🍦 아이스크림" };
+const CUISINE = { spanish: "스페인", tapas: "타파스", portuguese: "포르투갈", italian: "이탈리안", pizza: "피자", burger: "버거",
+  seafood: "해산물", japanese: "일식", sushi: "스시", chinese: "중식", korean: "한식", coffee_shop: "커피", ice_cream: "아이스크림",
+  mediterranean: "지중해", regional: "현지식", international: "다국적", steak_house: "스테이크", vegetarian: "채식",
+  kebab: "케밥", sandwich: "샌드위치", bakery: "베이커리", cake: "케이크", chicken: "치킨", mexican: "멕시칸", indian: "인도", thai: "태국" };
+const foodCache = {};
+async function showFood(li, s, day) {
+  const box = li.querySelector(".food");
+  if (!box.hidden) { box.hidden = true; return; }
+  document.querySelectorAll(".food").forEach(b => b.hidden = true);   // 하나만 펼치기
+  box.hidden = false;
+  const google = `<a class="lnk" href="https://www.google.com/maps/search/restaurants/@${s.lat},${s.lng},17z" target="_blank" rel="noopener">⭐ 구글 평점순 보기</a>`;
+  // 💰 가계부 작성: 날짜·장소가 채워진 가계부 페이지로 이동
+  const budget = `<div class="food-top"><a class="lnk budget" href="budget.html?add=1&day=${encodeURIComponent(day ? day.label : "")}&place=${encodeURIComponent(s.name)}">💰 가계부 작성</a></div>`;
+  const key = s.lat + "," + s.lng;
+  if (!foodCache[key]) {
+    box.innerHTML = budget + "주변 맛집을 찾는 중…";
+    try { foodCache[key] = await fetchFood(s); }
+    catch (e) { box.innerHTML = budget + `<div class="food-h">맛집 정보를 불러오지 못했어요. ${google}</div>`; return; }
+  }
+  const list = foodCache[key];
+  box.innerHTML = budget + `<div class="food-h">🍽️ ${FOOD_RADIUS}m 안 맛집 ${list.length}곳 ${google}</div>` +
+    (list.length ? list.map(f => `<a class="food-i" href="https://www.google.com/maps/search/${encodeURIComponent(f.name)}/@${f.lat},${f.lng},18z" target="_blank" rel="noopener">` +
+      `<span><b>${esc(f.name)}</b><small>${f.kind}${f.cuisine ? " · " + esc(f.cuisine) : ""}</small></span><span class="dist">${f.d}m</span></a>`).join("")
+      : `<p class="hint">주변에 등록된 가게가 없어요. 구글 평점순 보기를 눌러 보세요.</p>`) +
+    `<p class="hint">※ 오픈스트리트맵 자료라 평점은 없어요. 가게를 누르면 구글 지도에서 평점·리뷰를 볼 수 있어요.</p>`;
+}
+// ponytail: 가까운 순 정렬(평점 없음). 평점순이 필요하면 구글 Places API(유료 키) 연동
+async function fetchFood(s) {
+  const q = `[out:json][timeout:20];nwr(around:${FOOD_RADIUS},${s.lat},${s.lng})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream)$"]["name"];out center 80;`;
+  const res = await fetch("https://overpass-api.de/api/interpreter", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
+  if (!res.ok) throw new Error(res.status);
+  const j = await res.json();
+  return j.elements.map(e => {
+    const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
+    const cuisine = (t.cuisine || "").split(";").map(c => CUISINE[c.trim()] || c.trim().replace(/_/g, " ")).filter(Boolean).slice(0, 2).join(", ");
+    return { name: t["name:ko"] || t.name, kind: AMEN[t.amenity] || "🍽️", cuisine, lat, lng };
+  }).filter(f => f.lat != null).map(f => ({ ...f, d: Math.round(km(s, f) * 1000) }))
+    .sort((a, b) => a.d - b.d).slice(0, 10);
 }
 
 buildTabs();

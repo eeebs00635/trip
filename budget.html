@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="여행을떠나요">
+<meta name="theme-color" content="#fbfbf8">
+<title>신혼여행 가계부</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gaegu:wght@400;700&family=Nanum+Pen+Script&display=swap">
+<style>
+  /* 📓 여행 노트 스타일 — 폰트: Do Hyeon · Gaegu · Nanum Pen Script (모두 무료, OFL) */
+  :root { --paper:#fbfbf8; --ink:#2b2b2b; --sub:#7a7a7a; --pen:#6f7fd6; --pen-d:#3d4a8a; --pen-l:#dfe4fb; --grid:#e3e6ef; --yel-s:#fff7cf; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; overflow-x:hidden; color:var(--ink); font-family:"Gaegu","Apple SD Gothic Neo","Malgun Gothic",sans-serif; font-size:18px; line-height:1.5;
+         background-color:var(--paper);
+         background-image:linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size:22px 22px; }
+  main { max-width:760px; margin:0 auto; padding:22px 14px 60px; }
+
+  /* 머리말 */
+  h1 { margin:0; font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:2.15rem; line-height:1.5; letter-spacing:-1px; }
+  h1 span { padding:2px 18px 4px 14px; background:#c9cff5; border-radius:6px 14px 8px 12px; }
+  .script { display:block; margin:8px 0 4px; font-family:"Nanum Pen Script",cursive; font-size:1.8rem; color:#555; }
+  .link { display:block; width:fit-content; margin-top:8px; padding:2px 14px; color:var(--pen); text-decoration:none; font-family:"Nanum Pen Script",cursive; font-size:1.4rem; line-height:1.5;
+          white-space:nowrap; border:2px solid var(--pen); border-radius:14px 20px 16px 18px; background:#ffffffcc; transform:rotate(-1deg); }
+
+  /* 구역 */
+  section { position:relative; margin:30px 0 0; }
+  h2 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0 0 10px; font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:1.5rem; }
+  h2 .t { background:linear-gradient(transparent 55%, var(--pen-l) 55%); padding:0 4px; }
+  h2 small { flex-basis:100%; font-family:"Nanum Pen Script",cursive; font-size:1.3rem; color:var(--pen); }
+  .no { display:inline-grid; place-items:center; flex:none; width:28px; height:28px; border:2px solid var(--pen); border-radius:50%; color:var(--pen); font-family:"Do Hyeon",sans-serif; font-size:1rem; line-height:1; }
+  .box { background:#fffffff2; border:1.8px dashed #b8c1ee; border-radius:12px; padding:12px; }
+
+  /* 입력 폼 */
+  .f { display:grid; grid-template-columns:84px 1fr; gap:8px 10px; align-items:center; }
+  .f > label { color:var(--pen-d); font-weight:700; }
+  input, select, textarea { width:100%; padding:7px 9px; border:1.8px solid #c9cff3; border-radius:8px; font:inherit; background:#fff; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label { display:inline-flex; align-items:center; gap:4px; padding:2px 12px; border:2px solid var(--pen); border-radius:999px; cursor:pointer; color:var(--pen-d); font-weight:700; background:#fff; }
+  .chips input { display:none; }
+  .chips label:has(input:checked) { background:var(--pen); color:#fff; }
+  .row2 { display:grid; grid-template-columns:110px 1fr; gap:8px; }
+  .row-btn { display:grid; grid-template-columns:1fr auto; gap:6px; }
+  button { border:2px solid var(--pen); background:#fff; color:var(--pen-d); padding:4px 14px; border-radius:12px 16px 12px 14px; font:inherit; font-weight:700; cursor:pointer; }
+  button.main { background:var(--pen); color:#fff; }
+  button:disabled { opacity:.5; }
+  .msg { margin-top:8px; color:var(--pen-d); font-weight:700; }
+  .hint { color:var(--sub); font-size:.95rem; }
+
+  /* 탭 · 내역 */
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .tabs button.on { background:var(--pen); color:#fff; }
+  .total { display:flex; justify-content:space-between; align-items:baseline; padding:6px 2px 10px; border-bottom:2px dashed var(--pen-l); }
+  .total b { font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:1.6rem; color:var(--pen-d); }
+  .day-sum { display:flex; justify-content:space-between; margin:14px 0 4px; }
+  .day-sum b { font-family:"Nanum Pen Script",cursive; font-weight:400; font-size:1.8rem; color:var(--pen); line-height:1; }
+  .day-sum span { font-family:"Do Hyeon",sans-serif; color:var(--pen-d); }
+  .item { display:grid; grid-template-columns:auto 1fr auto; gap:2px 10px; align-items:center; padding:8px 4px; border-bottom:1.5px dashed var(--pen-l); }
+  .item .cat { font-size:1.5rem; }
+  .item .what b { font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:1.1rem; }
+  .item .what small { display:block; color:var(--sub); }
+  .item .amt { text-align:right; font-family:"Do Hyeon",sans-serif; font-size:1.15rem; color:var(--pen-d); }
+  .item .amt small { display:block; font-family:"Gaegu",sans-serif; font-size:.85rem; color:var(--sub); }
+  .item .files { grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:6px; }
+  .item .files a { font-size:.9rem; color:var(--pen); }
+  .item .del { grid-column:3; justify-self:end; padding:0 8px; font-size:.85rem; border-width:1.5px; }
+  .empty { color:var(--sub); padding:10px 0; }
+
+  /* 도넛 차트 */
+  .charts { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:14px; }
+  .chart h3 { margin:0 0 8px; font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:1.2rem; }
+  .donut-wrap { display:flex; gap:14px; align-items:center; }
+  .donut { flex:none; position:relative; width:120px; height:120px; border-radius:50%; }
+  .donut::after { content:""; position:absolute; inset:26px; border-radius:50%; background:#fff; }
+  .donut span { position:absolute; inset:0; display:grid; place-items:center; z-index:1; font-family:"Do Hyeon",sans-serif; font-size:.85rem; text-align:center; line-height:1.2; color:var(--pen-d); }
+  .legend { list-style:none; margin:0; padding:0; font-size:.95rem; }
+  .legend li { display:flex; align-items:center; gap:6px; }
+  .legend i { width:12px; height:12px; border-radius:3px; flex:none; }
+  .legend small { color:var(--sub); }
+
+  /* 1/n 정산 */
+  .settle p { margin:4px 0; }
+  .settle .pay { color:var(--pen-d); font-weight:700; }
+  .settle .tx { margin:6px 0; padding:6px 10px; background:var(--yel-s); border-radius:8px; font-weight:700; }
+  .rates { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+  .rates label { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; }
+  .payers { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  .payers span { padding:0 10px; border:2px solid var(--pen); border-radius:999px; color:var(--pen-d); font-weight:700; background:#fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span>💰 신혼여행 가계부</span></h1>
+  <span class="script">우리가 쓴 돈 기록 ✍</span>
+  <a class="link" href="index_r1.html">🗺️ 일자별 이동 지도 보기 click →</a>
+  <a class="link" href="honeymoon_ez.html">📋 준비 페이지 보기 click →</a>
+
+  <!-- ① 금액 추가 -->
+  <section id="add">
+    <h2><span class="no">1</span> <span class="t">금액 추가</span></h2>
+    <button class="main" id="open-add" type="button">➕ 금액 추가</button>
+    <form class="box f" id="form" hidden>
+      <label>구분</label>
+      <div class="chips" id="cats"></div>
+
+      <label>날짜</label>
+      <select id="day"></select>
+
+      <label>장소</label>
+      <input id="place" placeholder="예: 스페인 광장">
+
+      <label>금액</label>
+      <div class="row2">
+        <select id="cur"></select>
+        <input id="amount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" required>
+      </div>
+
+      <label>결제 수단</label>
+      <div class="chips">
+        <label><input type="radio" name="method" value="카드" checked>💳 카드</label>
+        <label><input type="radio" name="method" value="현금">💵 현금</label>
+      </div>
+
+      <label>결제자</label>
+      <div class="row-btn">
+        <select id="payer"></select>
+        <button type="button" id="add-payer">＋ 결제자 추가</button>
+      </div>
+
+      <label>첨부파일</label>
+      <div>
+        <input id="files" type="file" multiple accept="image/*,application/pdf">
+        <div class="hint">영수증 사진·PDF (사진은 자동으로 줄여서 올려요)</div>
+      </div>
+
+      <label>메모</label>
+      <input id="memo" placeholder="예: 타파스 2인">
+
+      <span></span>
+      <div><button class="main" id="save" type="submit">💾 가계부에 저장</button>
+        <button id="close-add" type="button">✖ 닫기</button>
+        <div class="msg" id="msg"></div></div>
+    </form>
+  </section>
+
+  <!-- ② 사용 내역 -->
+  <section>
+    <h2><span class="no">2</span> <span class="t">사용 내역</span> <small>전체 또는 Day를 골라 보세요</small></h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="box" id="list"></div>
+  </section>
+
+  <!-- ③ 집계 -->
+  <section>
+    <h2><span class="no">3</span> <span class="t">집계</span> <small id="chart-scope"></small></h2>
+    <div class="charts">
+      <div class="box chart"><h3>👤 결제자별</h3><div id="c-payer"></div></div>
+      <div class="box chart"><h3>🏷️ 구분별</h3><div id="c-cat"></div></div>
+    </div>
+  </section>
+
+  <!-- ④ 1/n 정산 -->
+  <section>
+    <h2><span class="no">4</span> <span class="t">1/n 정산</span></h2>
+    <button class="main" id="settle-btn">➗ 1/n 계산하기</button>
+    <div class="box settle" id="settle" hidden></div>
+  </section>
+
+  <!-- 설정 -->
+  <section>
+    <h2><span class="no">⚙</span> <span class="t">환율 · 결제자 설정</span> <small>여러 화폐는 아래 환율로 원화(KRW)로 바꿔서 합쳐요</small></h2>
+    <div class="box">
+      <div class="rates" id="rates"></div>
+      <div class="payers" id="payers"></div>
+      <button id="save-settings">💾 설정 저장</button>
+      <div class="msg" id="msg2"></div>
+      <p class="hint">※ 환율은 예시 값이에요. 실제 환전한 환율로 고쳐서 저장하세요.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* 가계부 데이터 (페이지에서 저장하면 이 부분이 자동으로 바뀌어요) */
+const BUDGET = /*DATA-START*/{
+  "base": "KRW",
+  "rates": { "KRW": 1, "EUR": 1500, "USD": 1400, "JPY": 9.5, "VND": 0.055 },
+  "payers": ["은지", "광선"],
+  "items": []
+}/*DATA-END*/;
+/* ===================== 아래는 고치지 않아도 됩니다 ===================== */
+
+const CATS = { 관광: "🏛️", 식사: "🍽️", 숙박: "🏨", 교통: "🚆", 쇼핑: "🛍️", 기타: "📌" };
+const CAT_COLORS = { 관광: "#6f7fd6", 식사: "#f2a65a", 숙박: "#9bcf7f", 교통: "#7cc6ea", 쇼핑: "#e88fb0", 기타: "#b9b9c3" };
+const PAYER_COLORS = ["#6f7fd6", "#f2a65a", "#9bcf7f", "#e88fb0", "#7cc6ea", "#c9a400", "#b9b9c3"];
+const NO_DAY = "날짜 없음";
+// 화폐 목록 (예시 환율). 예전에 저장된 가계부에 없는 화폐도 목록에 나오도록 채워 넣음
+const DEFAULT_RATES = { KRW: 1, EUR: 1500, USD: 1400, JPY: 9.5, VND: 0.055 };
+for (const [c, r] of Object.entries(DEFAULT_RATES)) if (!(c in BUDGET.rates)) BUDGET.rates[c] = r;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const won = n => (n < -0.5 ? "-" : "") + Math.round(Math.abs(n)).toLocaleString("ko-KR") + "원";   // 음수·양수 같은 방식으로 반올림
+const money = (n, cur) => cur === "KRW" ? won(n) : `${(+n).toLocaleString("ko-KR", { maximumFractionDigits: 2 })} ${cur}`;
+const toBase = it => (+it.amount || 0) * (+BUDGET.rates[it.cur] || 0);
+
+// 동선 페이지를 못 읽을 때(예: PC에서 파일을 직접 열었을 때) 쓰는 기본 Day 목록
+const DAYS_FALLBACK = [{"label": "Day 1", "date": "1/31"}, {"label": "Day 2", "date": "2/1"}, {"label": "Day 3", "date": "2/2"}, {"label": "Day 4", "date": "2/3"}, {"label": "Day 5", "date": "2/4"}, {"label": "Day 6", "date": "2/5"}, {"label": "Day 7", "date": "2/6"}, {"label": "Day 8", "date": "2/7"}, {"label": "Day 9", "date": "2/8"}, {"label": "Day 10", "date": "2/9"}, {"label": "Day 11", "date": "2/10"}, {"label": "Day 12", "date": "2/11"}, {"label": "Day 13", "date": "2/12"}, {"label": "Day 14", "date": "2/13"}];
+let DAYS = DAYS_FALLBACK;   // 동선 페이지(index_r1.html)를 읽으면 최신 목록으로 바뀜
+let view = "전체";
+let pending = [];         // 아직 저장 안 된 새 결제자
+
+/* ---------- 동선 페이지에서 날짜 목록 읽기 ---------- */
+async function loadDays() {
+  try {
+    const t = await (await fetch("index_r1.html", { cache: "no-store" })).text();
+    const a = t.indexOf("/*DATA-" + "START*/"), b = t.indexOf("/*DATA-" + "END*/", a);
+    const list = JSON.parse(t.slice(a + 14, b));
+    if (Array.isArray(list) && list.length) DAYS = list;
+  } catch (e) { /* 못 읽으면 기본 Day 목록 사용 */ }
+}
+
+/* ---------- 화면 그리기 ---------- */
+function dayOrder(label) { const i = DAYS.findIndex(d => d.label === label); return i < 0 ? 999 : i; }
+function dayDate(label) { const d = DAYS.find(d => d.label === label); return d ? d.date : ""; }
+
+function renderForm() {
+  $("cats").innerHTML = Object.entries(CATS).map(([c, i], k) =>
+    `<label><input type="radio" name="cat" value="${c}" ${k === 0 ? "checked" : ""}>${i} ${c}</label>`).join("");
+  $("day").innerHTML = DAYS.map(d => `<option value="${esc(d.label)}">${esc(d.label)} · ${esc(d.date)}</option>`).join("") +
+    `<option value="${NO_DAY}">${NO_DAY}</option>`;
+  $("cur").innerHTML = Object.keys(BUDGET.rates).map(c => `<option>${c}</option>`).join("");
+  $("cur").value = BUDGET.rates.EUR ? "EUR" : BUDGET.base;
+  renderPayers();
+  // 동선 페이지의 [가계부 작성] 버튼으로 들어오면 날짜·장소 미리 채우기
+  const q = new URLSearchParams(location.search);
+  if (q.get("day")) $("day").value = q.get("day");
+  if (q.get("place")) $("place").value = q.get("place");
+  if (q.has("add")) setTimeout(() => openAdd(true), 300);   // 동선 페이지 [가계부 작성]으로 오면 바로 열기
+}
+function renderPayers() {
+  const all = [...BUDGET.payers, ...pending];
+  const cur = $("payer").value;
+  $("payer").innerHTML = all.map(p => `<option>${esc(p)}</option>`).join("");
+  if (all.includes(cur)) $("payer").value = cur;
+  $("payers").innerHTML = "결제자: " + all.map(p => `<span>${esc(p)}</span>`).join("");
+  $("rates").innerHTML = Object.entries(BUDGET.rates).filter(([c]) => c !== BUDGET.base)
+    .map(([c, r]) => `<label>1 ${c} =<input type="number" step="0.0001" min="0" data-cur="${c}" value="${r}"></label>`).join("") +
+    `<div class="hint">원화(KRW) 기준</div>`;
+}
+
+function scoped() { return view === "전체" ? BUDGET.items : BUDGET.items.filter(it => it.day === view); }
+
+function renderList() {
+  const days = [...new Set([...DAYS.map(d => d.label), ...BUDGET.items.map(i => i.day)])].sort((a, b) => dayOrder(a) - dayOrder(b));
+  $("tabs").innerHTML = ["전체", ...days].map(d => `<button class="${d === view ? "on" : ""}" data-v="${esc(d)}">${esc(d)}</button>`).join("");
+  const items = scoped();
+  const total = items.reduce((s, it) => s + toBase(it), 0);
+  let h = `<div class="total"><span>${view === "전체" ? "전체 합계" : esc(view) + " 합계"} · ${items.length}건</span><b>${won(total)}</b></div>`;
+  if (!items.length) h += `<div class="empty">아직 기록이 없어요. 위에서 금액을 추가해 보세요.</div>`;
+  const groups = {};
+  items.forEach(it => (groups[it.day] = groups[it.day] || []).push(it));
+  Object.keys(groups).sort((a, b) => dayOrder(a) - dayOrder(b)).forEach(day => {
+    const list = groups[day].sort((a, b) => toBase(b) - toBase(a));   // 금액 큰 순
+    h += `<div class="day-sum"><b>${esc(day)} <small style="font-size:1rem;color:#7a7a7a">${esc(dayDate(day))}</small></b>` +
+         `<span>${won(list.reduce((s, it) => s + toBase(it), 0))}</span></div>`;
+    h += list.map(it => `<div class="item">
+      <span class="cat">${CATS[it.cat] || "📌"}</span>
+      <span class="what"><b>${esc(it.place || it.cat)}</b><small>${esc(it.cat)} · ${esc(it.method)} · ${esc(it.payer)}${it.memo ? " · " + esc(it.memo) : ""}</small></span>
+      <span class="amt">${money(it.amount, it.cur)}${it.cur !== BUDGET.base ? `<small>≈ ${won(toBase(it))}</small>` : ""}</span>
+      ${it.files && it.files.length ? `<span class="files">${it.files.map(f => `<a href="${esc(f.path)}" target="_blank" rel="noopener">📎 ${esc(f.name)}</a>`).join("")}</span>` : ""}
+      <button class="del" data-id="${esc(it.id)}">삭제</button>
+    </div>`).join("");
+  });
+  $("list").innerHTML = h;
+  $("chart-scope").textContent = "전체 기준 · 원화(KRW) 환산";
+  renderCharts(BUDGET.items);   // 집계는 Day 선택과 상관없이 항상 전체 기준
+  if (!$("settle").hidden) renderSettle();
+}
+
+function donut(sums, colors) {
+  const entries = Object.entries(sums).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const total = entries.reduce((s, [, v]) => s + v, 0);
+  if (!total) return `<div class="empty">기록이 없어요.</div>`;
+  let acc = 0;
+  const stops = entries.map(([k, v]) => { const a = acc; acc += v / total * 360; return `${colors(k)} ${a}deg ${acc}deg`; }).join(", ");
+  return `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${stops})"><span>합계<br>${won(total)}</span></div>
+    <ul class="legend">${entries.map(([k, v]) => `<li><i style="background:${colors(k)}"></i>${esc(k)} <small>${won(v)} · ${Math.round(v / total * 100)}%</small></li>`).join("")}</ul></div>`;
+}
+function renderCharts(items) {
+  const byPayer = {}, byCat = {};
+  items.forEach(it => { byPayer[it.payer] = (byPayer[it.payer] || 0) + toBase(it); byCat[it.cat] = (byCat[it.cat] || 0) + toBase(it); });
+  const payers = [...BUDGET.payers, ...Object.keys(byPayer).filter(p => !BUDGET.payers.includes(p))];
+  $("c-payer").innerHTML = donut(byPayer, p => PAYER_COLORS[payers.indexOf(p) % PAYER_COLORS.length]);
+  $("c-cat").innerHTML = donut(byCat, c => CAT_COLORS[c] || "#b9b9c3");
+}
+
+/* ---------- 1/n 정산: 누가 누구에게 얼마를 보내면 되는지 ---------- */
+function settle(items, people) {
+  const paid = Object.fromEntries(people.map(p => [p, 0]));
+  items.forEach(it => { paid[it.payer] = (paid[it.payer] || 0) + toBase(it); });
+  const names = Object.keys(paid), total = names.reduce((s, p) => s + paid[p], 0), share = total / names.length;
+  const bal = names.map(p => ({ p, v: paid[p] - share }));
+  const give = bal.filter(b => b.v < -0.5).sort((a, b) => a.v - b.v), get = bal.filter(b => b.v > 0.5).sort((a, b) => b.v - a.v);
+  const tx = [];
+  for (let i = 0, j = 0; i < give.length && j < get.length;) {
+    const m = Math.min(-give[i].v, get[j].v);
+    tx.push({ from: give[i].p, to: get[j].p, amount: m });
+    give[i].v += m; get[j].v -= m;
+    if (give[i].v > -0.5) i++; if (get[j].v < 0.5) j++;
+  }
+  return { paid, total, share, n: names.length, tx };
+}
+function renderSettle() {
+  const r = settle(scoped(), BUDGET.payers);
+  $("settle").innerHTML = `<p>${view === "전체" ? "전체" : esc(view)} 합계 <b>${won(r.total)}</b> ÷ ${r.n}명 = 1인당 <b class="pay">${won(r.share)}</b></p>` +
+    Object.entries(r.paid).map(([p, v]) => `<p>· ${esc(p)}: ${won(v)} 결제 (${v - r.share >= 0 ? "+" : ""}${won(v - r.share)})</p>`).join("") +
+    (r.tx.length ? r.tx.map(t => `<div class="tx">💸 ${esc(t.from)} → ${esc(t.to)} : ${won(t.amount)} 보내기</div>`).join("")
+                 : `<div class="tx">✅ 서로 주고받을 돈이 없어요.</div>`);
+}
+
+/* ---------- 첨부파일: 사진은 줄여서 GitHub 저장소 receipts 폴더에 올림 ---------- */
+async function shrink(file) {
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .8));
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch (e) { return file; }   // 줄이기 실패하면 원본 그대로
+}
+function b64(buf) {
+  let s = ""; const u = new Uint8Array(buf);
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/* ---------- GitHub 연결 (일정 편집과 같은 토큰 사용) ---------- */
+function repoInfo() {
+  const parts = location.pathname.split("/").filter(Boolean);
+  if (!location.hostname.endsWith(".github.io") || !parts[0]) throw new Error("GitHub Pages 주소에서 열었을 때만 저장할 수 있어요.");
+  return { owner: location.hostname.split(".")[0], repo: parts[0], path: parts.slice(1).join("/") || "budget.html" };
+}
+function getToken() {
+  let t = localStorage.getItem("gh-token");
+  if (!t) t = (prompt("GitHub 토큰을 붙여 넣으세요.\n(일정 편집 때 쓴 토큰과 같아요. 이 기기에만 저장돼요)") || "").trim();
+  if (!t) throw new Error("저장을 취소했어요.");
+  return t;
+}
+const api = (info, path) => `https://api.github.com/repos/${info.owner}/${info.repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}`;
+async function gh(url, token, opt = {}) {
+  const res = await fetch(url, { ...opt, cache: "no-store", headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
+  if ([401, 403, 404].includes(res.status) && opt.method !== "PUT") throw new Error("토큰이 틀렸거나 이 저장소 권한이 없어요. 다시 저장하면 토큰을 새로 물어봐요.");
+  if ([401, 403].includes(res.status)) throw new Error("이 토큰에는 저장 권한이 없어요. 토큰의 Contents 권한을 'Read and write'로 해 주세요.");
+  return res;
+}
+async function uploadFile(info, token, file) {
+  const f = await shrink(file);
+  if (f.size > 5 * 1024 * 1024) throw new Error(`"${file.name}" 파일이 5MB보다 커요.`);
+  const safe = f.name.replace(/[^\w.\-가-힣]/g, "_");
+  const path = `receipts/${Date.now()}-${safe}`;
+  const res = await gh(api(info, path), token, { method: "PUT",
+    body: JSON.stringify({ message: "가계부 첨부파일 추가", content: b64(await f.arrayBuffer()) }) });
+  if (!res.ok) throw new Error(`첨부파일을 올리지 못했어요 (${res.status})`);
+  return { name: file.name, path };
+}
+// GitHub의 최신 가계부를 읽어 change()로 고친 뒤 저장 → 둘이 동시에 써도 서로 지워지지 않음
+async function saveBudget(change, token) {
+  const info = repoInfo(), url = api(info, info.path);
+  for (let tries = 0; tries < 3; tries++) {
+    const res = await gh(url, token);
+    if (!res.ok) throw new Error(`GitHub에서 가계부를 읽지 못했어요 (${res.status})`);
+    const file = await res.json();
+    const text = new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\s/g, "")), c => c.charCodeAt(0)));
+    const S = "/*DATA-" + "START*/", E = "/*DATA-" + "END*/", a = text.indexOf(S), b = text.indexOf(E, a);
+    if (a < 0 || b < 0) throw new Error("가계부 파일에서 데이터 표시를 찾지 못했어요.");
+    const data = JSON.parse(text.slice(a + S.length, b));
+    change(data);
+    const out = text.slice(0, a + S.length) + JSON.stringify(data, null, 2).replace(/</g, "\\u003c") + text.slice(b);
+    const put = await gh(url, token, { method: "PUT",
+      body: JSON.stringify({ message: "가계부 수정", content: b64(new TextEncoder().encode(out)), sha: file.sha }) });
+    if (put.status === 409) continue;          // 그 사이 다른 사람이 저장 → 다시 읽어서 합치기
+    if (!put.ok) throw new Error(`저장하지 못했어요 (${put.status})`);
+    localStorage.setItem("gh-token", token);
+    Object.assign(BUDGET, data);               // 화면도 최신 내용으로
+    for (const [c, r] of Object.entries(DEFAULT_RATES)) if (!(c in BUDGET.rates)) BUDGET.rates[c] = r;
+    return;
+  }
+  throw new Error("다른 기기에서 계속 저장 중이에요. 잠시 뒤 다시 눌러 주세요.");
+}
+
+/* ---------- 이벤트 ---------- */
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const amount = parseFloat($("amount").value);
+  if (!(amount > 0)) { $("msg").textContent = "금액을 입력해 주세요."; return; }
+  const btn = $("save"); btn.disabled = true;
+  try {
+    const token = getToken(), info = repoInfo(), files = [];
+    for (const f of $("files").files) { $("msg").textContent = `📎 ${f.name} 올리는 중…`; files.push(await uploadFile(info, token, f)); }
+    $("msg").textContent = "저장 중…";
+    const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      day: $("day").value, date: dayDate($("day").value), place: $("place").value.trim(),
+      cat: document.querySelector("[name=cat]:checked").value, cur: $("cur").value, amount,
+      method: document.querySelector("[name=method]:checked").value, payer: $("payer").value,
+      memo: $("memo").value.trim(), files, ts: new Date().toISOString() };
+    const newPayers = [...pending];
+    await saveBudget(d => { d.items.push(item); newPayers.forEach(p => d.payers.includes(p) || d.payers.push(p)); }, token);
+    pending = [];
+    $("amount").value = ""; $("memo").value = ""; $("files").value = "";
+    $("msg").textContent = "✅ 저장했어요! (첨부파일 링크는 1~2분 뒤부터 열려요)";
+    renderPayers(); renderList();
+  } catch (err) { $("msg").textContent = "⚠️ " + err.message; }
+  btn.disabled = false;
+};
+/* ➕ 금액 추가 버튼으로 입력 칸 열기/닫기 */
+function openAdd(open) {
+  $("form").hidden = !open; $("open-add").hidden = open;
+  if (open) { $("add").scrollIntoView({ behavior: "smooth" }); $("amount").focus(); } else $("msg").textContent = "";
+}
+$("open-add").onclick = () => openAdd(true);
+$("close-add").onclick = () => openAdd(false);
+$("add-payer").onclick = () => {
+  const name = (prompt("추가할 결제자 이름을 입력하세요") || "").trim();
+  if (!name || BUDGET.payers.includes(name) || pending.includes(name)) return;
+  pending.push(name); renderPayers(); $("payer").value = name;
+  $("msg").textContent = `'${name}'을(를) 추가했어요. 가계부를 저장할 때 함께 저장돼요.`;
+};
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { view = b.dataset.v; renderList(); } };
+$("list").onclick = async e => {
+  const b = e.target.closest(".del"); if (!b) return;
+  if (!confirm("이 기록을 삭제할까요?")) return;
+  try { await saveBudget(d => { d.items = d.items.filter(it => it.id !== b.dataset.id); }, getToken()); renderList(); }
+  catch (err) { alert(err.message); }
+};
+$("settle-btn").onclick = () => { $("settle").hidden = false; renderSettle(); };
+$("save-settings").onclick = async () => {
+  const rates = {};
+  document.querySelectorAll("#rates input").forEach(i => { if (+i.value > 0) rates[i.dataset.cur] = +i.value; });
+  const newPayers = [...pending];
+  try {
+    $("msg2").textContent = "저장 중…";
+    await saveBudget(d => { Object.assign(d.rates, rates); newPayers.forEach(p => d.payers.includes(p) || d.payers.push(p)); }, getToken());
+    pending = []; $("msg2").textContent = "✅ 설정을 저장했어요."; renderPayers(); renderList();
+  } catch (err) { $("msg2").textContent = "⚠️ " + err.message; }
+};
+
+(async () => { await loadDays(); renderForm(); renderList(); })();
+</script>
+</body>
+</html>

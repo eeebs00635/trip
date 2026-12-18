@@ -92,6 +92,15 @@
   .rates { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
   .rates label { display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center; }
   .payers { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+  /* 🔒 영수증 미리보기 */
+  #viewer { position:fixed; inset:0; z-index:2000; background:#0009; display:grid; place-items:center; padding:14px; }
+  .viewer-card { width:min(700px, 100%); max-height:92vh; display:flex; flex-direction:column; background:#fff; border-radius:14px; padding:10px; }
+  .viewer-top { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .viewer-top b { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:"Do Hyeon",sans-serif; font-weight:400; }
+  .viewer-top a { color:var(--pen); font-weight:700; }
+  #viewer-body { overflow:auto; text-align:center; }
+  #viewer-body img { max-width:100%; height:auto; }
+  #viewer-body iframe { width:100%; height:70vh; border:0; }
   .payers span { padding:0 10px; border:2px solid var(--pen); border-radius:999px; color:var(--pen-d); font-weight:700; background:#fff; }
 </style>
 </head>
@@ -137,7 +146,7 @@
       <label>첨부파일</label>
       <div>
         <input id="files" type="file" multiple accept="image/*,application/pdf">
-        <div class="hint">영수증 사진·PDF (사진은 자동으로 줄여서 올려요)</div>
+        <div class="hint">🔒 영수증 사진·PDF는 비공개 저장소(trip-receipts)에 보관돼요. 사진은 자동으로 줄여서 올려요.</div>
       </div>
 
       <label>메모</label>
@@ -185,6 +194,14 @@
     </div>
   </section>
 </main>
+
+<div id="viewer" hidden>
+  <div class="viewer-card">
+    <div class="viewer-top"><b id="viewer-name"></b>
+      <a id="viewer-save" href="#">⬇ 저장</a><button id="viewer-close" type="button">✖ 닫기</button></div>
+    <div id="viewer-body"></div>
+  </div>
+</div>
 
 <script>
 /* 가계부 데이터 (페이지에서 저장하면 이 부분이 자동으로 바뀌어요) */
@@ -274,7 +291,9 @@ function renderList() {
       <span class="cat">${CATS[it.cat] || "📌"}</span>
       <span class="what"><b>${esc(it.place || it.cat)}</b><small>${esc(it.cat)} · ${esc(it.method)} · ${esc(it.payer)}${it.memo ? " · " + esc(it.memo) : ""}</small></span>
       <span class="amt">${money(it.amount, it.cur)}${it.cur !== BUDGET.base ? `<small>≈ ${won(toBase(it))}</small>` : ""}</span>
-      ${it.files && it.files.length ? `<span class="files">${it.files.map(f => `<a href="${esc(f.path)}" target="_blank" rel="noopener">📎 ${esc(f.name)}</a>`).join("")}</span>` : ""}
+      ${it.files && it.files.length ? `<span class="files">${it.files.map((f, k) => f.repo
+        ? `<a href="#" class="receipt" data-id="${esc(it.id)}" data-k="${k}">🔒 ${esc(f.name)}</a>`
+        : `<a href="${esc(f.path)}" target="_blank" rel="noopener">📎 ${esc(f.name)}</a>`).join("")}</span>` : ""}
       <button class="del" data-id="${esc(it.id)}">삭제</button>
     </div>`).join("");
   });
@@ -362,15 +381,42 @@ async function gh(url, token, opt = {}) {
   if ([401, 403].includes(res.status)) throw new Error("이 토큰에는 저장 권한이 없어요. 토큰의 Contents 권한을 'Read and write'로 해 주세요.");
   return res;
 }
+/* 🔒 영수증은 비공개 저장소(trip-receipts)에 보관 → 토큰이 있는 기기에서만 볼 수 있음 */
+const RECEIPT_REPO = "trip-receipts";
+const NO_ACCESS = `비공개 저장소 '${RECEIPT_REPO}'에 접근할 수 없어요. 토큰의 Repository access에 ${RECEIPT_REPO}를 추가했는지 확인해 주세요.`;
 async function uploadFile(info, token, file) {
   const f = await shrink(file);
   if (f.size > 5 * 1024 * 1024) throw new Error(`"${file.name}" 파일이 5MB보다 커요.`);
   const safe = f.name.replace(/[^\w.\-가-힣]/g, "_");
   const path = `receipts/${Date.now()}-${safe}`;
-  const res = await gh(api(info, path), token, { method: "PUT",
-    body: JSON.stringify({ message: "가계부 첨부파일 추가", content: b64(await f.arrayBuffer()) }) });
+  const res = await fetch(api({ ...info, repo: RECEIPT_REPO }, path), { method: "PUT",
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+    body: JSON.stringify({ message: "가계부 영수증 추가", content: b64(await f.arrayBuffer()) }) });
+  if ([401, 403, 404].includes(res.status)) throw new Error(NO_ACCESS);
   if (!res.ok) throw new Error(`첨부파일을 올리지 못했어요 (${res.status})`);
-  return { name: file.name, path };
+  return { name: file.name, path, repo: RECEIPT_REPO, type: f.type };
+}
+// 비공개 영수증 가져오기 (raw 파일)
+async function fetchReceipt(f) {
+  const info = repoInfo(), token = getToken();
+  const res = await fetch(api({ ...info, repo: f.repo }, f.path), { cache: "no-store",
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw" } });
+  if ([401, 403, 404].includes(res.status)) throw new Error(NO_ACCESS);
+  if (!res.ok) throw new Error(`영수증을 불러오지 못했어요 (${res.status})`);
+  localStorage.setItem("gh-token", token);
+  return res.blob();
+}
+// 기록을 지울 때 비공개 저장소의 영수증도 함께 삭제 (실패해도 기록 삭제는 진행)
+async function deleteReceipts(item, token) {
+  const info = repoInfo();
+  for (const f of item.files || []) {
+    if (!f.repo) continue;
+    try {
+      const url = api({ ...info, repo: f.repo }, f.path), h = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+      const meta = await (await fetch(url, { headers: h, cache: "no-store" })).json();
+      if (meta.sha) await fetch(url, { method: "DELETE", headers: h, body: JSON.stringify({ message: "가계부 영수증 삭제", sha: meta.sha }) });
+    } catch (e) { /* 무시 */ }
+  }
 }
 // GitHub의 최신 가계부를 읽어 change()로 고친 뒤 저장 → 둘이 동시에 써도 서로 지워지지 않음
 async function saveBudget(change, token) {
@@ -416,7 +462,7 @@ $("form").onsubmit = async e => {
     await saveBudget(d => { d.items.push(item); newPayers.forEach(p => d.payers.includes(p) || d.payers.push(p)); }, token);
     pending = [];
     $("amount").value = ""; $("memo").value = ""; $("files").value = "";
-    $("msg").textContent = "✅ 저장했어요! (첨부파일 링크는 1~2분 뒤부터 열려요)";
+    $("msg").textContent = "✅ 저장했어요!";
     renderPayers(); renderList();
   } catch (err) { $("msg").textContent = "⚠️ " + err.message; }
   btn.disabled = false;
@@ -436,11 +482,36 @@ $("add-payer").onclick = () => {
 };
 $("tabs").onclick = e => { const b = e.target.closest("button"); if (b) { view = b.dataset.v; renderList(); } };
 $("list").onclick = async e => {
+  const r = e.target.closest(".receipt");
+  if (r) {
+    e.preventDefault();
+    const f = BUDGET.items.find(it => it.id === r.dataset.id).files[r.dataset.k];
+    showViewer(f); return;
+  }
   const b = e.target.closest(".del"); if (!b) return;
-  if (!confirm("이 기록을 삭제할까요?")) return;
-  try { await saveBudget(d => { d.items = d.items.filter(it => it.id !== b.dataset.id); }, getToken()); renderList(); }
-  catch (err) { alert(err.message); }
+  if (!confirm("이 기록을 삭제할까요? (첨부한 영수증도 함께 지워져요)")) return;
+  try {
+    const token = getToken(), item = BUDGET.items.find(it => it.id === b.dataset.id);
+    await saveBudget(d => { d.items = d.items.filter(it => it.id !== b.dataset.id); }, token);
+    if (item) await deleteReceipts(item, token);
+    renderList();
+  } catch (err) { alert(err.message); }
 };
+/* 🔒 영수증 미리보기 창 (페이지 안에서 열기) */
+let viewerUrl = "";
+async function showViewer(f) {
+  const v = $("viewer"), body = $("viewer-body");
+  v.hidden = false; $("viewer-name").textContent = f.name; body.innerHTML = "불러오는 중…";
+  try {
+    const blob = await fetchReceipt(f);
+    if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+    viewerUrl = URL.createObjectURL(blob);
+    const isPdf = /pdf/i.test(f.type || "") || /\.pdf$/i.test(f.name);
+    body.innerHTML = isPdf ? `<iframe src="${viewerUrl}" title="${esc(f.name)}"></iframe>` : `<img src="${viewerUrl}" alt="${esc(f.name)}">`;
+    $("viewer-save").href = viewerUrl; $("viewer-save").download = f.name;
+  } catch (err) { body.textContent = "⚠️ " + err.message; }
+}
+$("viewer-close").onclick = () => { $("viewer").hidden = true; };
 $("settle-btn").onclick = () => { $("settle").hidden = false; renderSettle(); };
 $("save-settings").onclick = async () => {
   const rates = {};

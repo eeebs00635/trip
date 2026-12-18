@@ -1012,7 +1012,10 @@ listEl.addEventListener("click", e => {
 function buildTabs() {
   document.getElementById("tabs").innerHTML =
     `<button>전체</button>` + DAYS.map(d => `<button>${esc(d.label)}</button>`).join("");
-  document.querySelectorAll("#tabs button").forEach((b, i) => b.onclick = () => { view = i - 1; reset(); draw(); });
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.onclick = () => {
+    view = i - 1; reset(); draw();
+    if (view >= 0) prefetchFood(DAYS[view].stops.filter(okStop));   // 그날 장소들의 맛집 미리 찾기
+  });
 }
 
 document.getElementById("edit").onclick = () => { editing = true; edbar.hidden = false; reset(); draw(); };
@@ -1080,7 +1083,37 @@ const CUISINE = { spanish: "스페인", tapas: "타파스", portuguese: "포르�
   seafood: "해산물", japanese: "일식", sushi: "스시", chinese: "중식", korean: "한식", coffee_shop: "커피", ice_cream: "아이스크림",
   mediterranean: "지중해", regional: "현지식", international: "다국적", steak_house: "스테이크", vegetarian: "채식",
   kebab: "케밥", sandwich: "샌드위치", bakery: "베이커리", cake: "케이크", chicken: "치킨", mexican: "멕시칸", indian: "인도", thai: "태국" };
-const foodCache = {};
+// ⚡ 빠르게: ① 기기에 30일 저장 ② 여러 서버에 동시에 묻고 먼저 온 답 사용 ③ Day 탭을 누르면 미리 찾아 두기
+const FOOD_SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+const FOOD_TTL = 30 * 24 * 3600 * 1000;
+const foodCache = {}, foodInflight = {};
+const foodKey = s => (+s.lat).toFixed(5) + "," + (+s.lng).toFixed(5);
+function foodSaved(key) {
+  if (foodCache[key]) return foodCache[key];
+  try {
+    const c = JSON.parse(localStorage.getItem("food:" + key));
+    if (c && Date.now() - c.t < FOOD_TTL) return (foodCache[key] = c.list);
+  } catch (e) {}
+  return null;
+}
+function getFood(s) {                         // 저장된 결과 → 진행 중인 검색 → 새 검색 순서
+  const key = foodKey(s), saved = foodSaved(key);
+  if (saved) return Promise.resolve(saved);
+  return foodInflight[key] || (foodInflight[key] = fetchFood(s).then(list => {
+    foodCache[key] = list;
+    try { localStorage.setItem("food:" + key, JSON.stringify({ t: Date.now(), list })); } catch (e) {}
+    return list;
+  }).finally(() => delete foodInflight[key]));
+}
+let prefetchRun = 0;
+async function prefetchFood(stops) {          // 한 번에 하나씩만 요청해서 서버에 부담 주지 않기
+  const run = ++prefetchRun;
+  for (const s of stops) {
+    if (run !== prefetchRun) return;           // 다른 탭을 누르면 중단
+    if (foodSaved(foodKey(s))) continue;
+    try { await getFood(s); } catch (e) {}
+  }
+}
 async function showFood(li, s, day) {
   const box = li.querySelector(".food");
   if (!box.hidden) { box.hidden = true; return; }
@@ -1089,13 +1122,13 @@ async function showFood(li, s, day) {
   const google = `<a class="lnk" href="https://www.google.com/maps/search/restaurants/@${s.lat},${s.lng},17z" target="_blank" rel="noopener">⭐ 구글 평점순 보기</a>`;
   // 💰 가계부 작성: 날짜·장소가 채워진 가계부 페이지로 이동
   const budget = `<div class="food-top"><a class="lnk budget" href="budget.html?add=1&day=${encodeURIComponent(day ? day.label : "")}&place=${encodeURIComponent(s.name)}">💰 가계부 작성</a></div>`;
-  const key = s.lat + "," + s.lng;
-  if (!foodCache[key]) {
-    box.innerHTML = budget + "주변 맛집을 찾는 중…";
-    try { foodCache[key] = await fetchFood(s); }
+  let list = foodSaved(foodKey(s));
+  if (!list) {
+    box.innerHTML = budget + `주변 맛집을 찾는 중… <span class="hint">(기다리기 싫으면 ${google})</span>`;
+    try { list = await getFood(s); }
     catch (e) { box.innerHTML = budget + `<div class="food-h">맛집 정보를 불러오지 못했어요. ${google}</div>`; return; }
+    if (box.hidden) return;                     // 기다리는 동안 닫았으면 그대로 둠
   }
-  const list = foodCache[key];
   box.innerHTML = budget + `<div class="food-h">🍽️ ${FOOD_RADIUS}m 안 맛집 ${list.length}곳 ${google}</div>` +
     (list.length ? list.map(f => `<a class="food-i" href="https://www.google.com/maps/search/${encodeURIComponent(f.name)}/@${f.lat},${f.lng},18z" target="_blank" rel="noopener">` +
       `<span><b>${esc(f.name)}</b><small>${f.kind}${f.cuisine ? " · " + esc(f.cuisine) : ""}</small></span><span class="dist">${f.d}m</span></a>`).join("")
@@ -1104,11 +1137,17 @@ async function showFood(li, s, day) {
 }
 // ponytail: 가까운 순 정렬(평점 없음). 평점순이 필요하면 구글 Places API(유료 키) 연동
 async function fetchFood(s) {
-  const q = `[out:json][timeout:20];nwr(around:${FOOD_RADIUS},${s.lat},${s.lng})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream)$"]["name"];out center 80;`;
-  const res = await fetch("https://overpass-api.de/api/interpreter", {
-    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) });
-  if (!res.ok) throw new Error(res.status);
-  const j = await res.json();
+  const q = `[out:json][timeout:10];nwr(around:${FOOD_RADIUS},${s.lat},${s.lng})["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream)$"]["name"];out center qt 60;`;
+  const ctrls = FOOD_SERVERS.map(() => new AbortController());
+  const ask = (url, i) => fetch(url, { method: "POST", signal: ctrls[i].signal,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { if (!Array.isArray(j.elements)) throw new Error("bad"); return [j, i]; });
+  const timer = setTimeout(() => ctrls.forEach(c => c.abort()), 15000);   // 15초 넘으면 포기
+  let j, win;
+  try { [j, win] = await Promise.any(FOOD_SERVERS.map(ask)); }
+  finally { clearTimeout(timer); }
+  ctrls.forEach((c, i) => i !== win && c.abort());                      // 늦은 서버 요청은 취소
   return j.elements.map(e => {
     const t = e.tags || {}, lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
     const cuisine = (t.cuisine || "").split(";").map(c => CUISINE[c.trim()] || c.trim().replace(/_/g, " ")).filter(Boolean).slice(0, 2).join(", ");

@@ -25,7 +25,8 @@
 
   /* 머리말 */
   h1 { margin:0; font-family:"Do Hyeon",sans-serif; font-weight:400; font-size:2.15rem; line-height:1.5; letter-spacing:-1px; }
-  h1 span { padding:2px 18px 4px 14px; background:#c9cff5; border-radius:6px 14px 8px 12px; }
+  /* 동선 페이지 제목과 같은 붓 칠 형광펜 */
+  h1 span { padding:2px 18px 4px 14px; background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 60' preserveAspectRatio='none'%3E%3Cpath d='M3 11 L22 6 L64 9 L112 4 L170 8 L232 5 L297 10 L293 23 L299 37 L294 53 L241 56 L182 51 L121 57 L62 52 L9 56 L13 41 L2 28 Z' fill='%23c9cff5'/%3E%3Cpath d='M14 18 L120 15 L210 19 L284 16' stroke='%23dde1fa' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M20 46 L140 43 L260 47' stroke='%23b8c0f2' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
   .script { display:block; margin:8px 0 4px; font-family:"Nanum Pen Script",cursive; font-size:1.8rem; color:#555; }
   .link { display:block; width:fit-content; margin-top:8px; padding:2px 14px; color:var(--pen); text-decoration:none; font-family:"Nanum Pen Script",cursive; font-size:1.4rem; line-height:1.5;
           white-space:nowrap; border:2px solid var(--pen); border-radius:14px 20px 16px 18px; background:#ffffffcc; transform:rotate(-1deg); }
@@ -108,8 +109,8 @@
 <main>
   <h1><span>💰 신혼여행 가계부</span></h1>
   <span class="script">우리가 쓴 돈 기록 ✍</span>
-  <a class="link" href="index_r1.html">🗺️ 일자별 이동 지도 보기 click →</a>
   <a class="link" href="honeymoon_ez.html">📋 준비 페이지 보기 click →</a>
+  <a class="link" href="index_r1.html">🗺️ 일자별 이동 지도 보기 click →</a>
 
   <!-- ① 금액 추가 -->
   <section id="add">
@@ -207,17 +208,8 @@
 /* 가계부 데이터 (페이지에서 저장하면 이 부분이 자동으로 바뀌어요) */
 const BUDGET = /*DATA-START*/{
   "base": "KRW",
-  "rates": {
-    "KRW": 1,
-    "EUR": 1500,
-    "USD": 1400,
-    "JPY": 9.5,
-    "VND": 0.055
-  },
-  "payers": [
-    "은지",
-    "광선"
-  ],
+  "rates": { "KRW": 1, "EUR": 1500, "USD": 1400, "JPY": 9.5, "VND": 0.055 },
+  "payers": ["은지", "광선"],
   "items": []
 }/*DATA-END*/;
 /* ===================== 아래는 고치지 않아도 됩니다 ===================== */
